@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Story Time Library</title>
+<meta name="claude:search" content="A searchable library of books and stories where each title links straight to its Telegram post. Tap a book to open it in Telegram. Includes a small form that turns a book name, link and description into a line of code to paste into the page. Similar to a reading list or bookshelf directory.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#f3f0fa; --surface:#ffffff; --ink:#221b3a; --muted:#6a6188; --line:#d9d3ea;
+  --accent:#4b3bb0; --accent-ink:#ffffff; --glow:#e8a317;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#15122b; --surface:#1f1b3d; --ink:#efeaff; --muted:#a79fcb; --line:#352f5e;
+    --accent:#e8a317; --accent-ink:#1b1400; --glow:#e8a317; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15122b; --surface:#1f1b3d; --ink:#efeaff; --muted:#a79fcb; --line:#352f5e;
+  --accent:#e8a317; --accent-ink:#1b1400; --glow:#e8a317; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Georgia,"Iowan Old Style","Times New Roman",serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:2rem;line-height:1.15;margin:12px 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+input,textarea,button{font:inherit;color:inherit}
+.search{width:100%;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:var(--surface);font-size:1rem}
+.search:focus,.field:focus{outline:3px solid var(--accent);outline-offset:1px;border-color:transparent}
+.count{color:var(--muted);font-size:.9rem;margin:10px 2px 14px}
+.list{display:grid;gap:12px}
+.book{display:block;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--glow);border-radius:6px 14px 14px 6px;padding:14px 16px}
+.book:hover{border-color:var(--accent);border-left-color:var(--glow)}
+.book:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.book h2{font-size:1.15rem;margin:0 0 4px}
+.book p{margin:0 0 8px;color:var(--muted);font-size:.95rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.open{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:6px 12px;border-radius:999px;font-size:.85rem;font-family:system-ui,sans-serif;font-weight:600}
+.empty{padding:28px 12px;text-align:center;color:var(--muted)}
+details{margin-top:36px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+summary{cursor:pointer;padding:12px 0;font-weight:700}
+label{display:block;font-size:.9rem;margin:12px 0 4px;color:var(--muted)}
+.field{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea.field{min-height:90px;resize:vertical}
+.btn{margin-top:14px;padding:11px 18px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer;font-family:system-ui,sans-serif}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.out{margin:14px 0 16px;padding:12px;border-radius:10px;background:var(--bg);border:1px dashed var(--accent);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;overflow-x:auto}
+.note{font-size:.88rem;color:var(--muted)}
+.err{color:#c0392b;font-size:.9rem;margin-top:8px}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Story Time Library</h1>
+  <p class="sub">Search for a story, then tap it to open it in Telegram.</p>
+  <input id="q" class="search" type="search" placeholder="Search by book name or description" aria-label="Search books" autocomplete="off">
+  <p class="count" id="count"></p>
+  <div class="list" id="list"></div>
+
+</main>
+
+<script>
+/* ============================================================
+   THE BOOK LIST: every book lives here. No server needed.
+   Each book is one line like this:
+   { name: "Book name", link: "https://t.me/...", description: "Short description." },
+   PASTE NEW BOOKS BELOW THIS LINE
+   ============================================================ */
+const BOOKS = [
+  { name: "The Little Fox and the Moon", link: "https://t.me/example/1", description: "A gentle bedtime tale about a fox who tries to carry the moon home." },
+  { name: "Captain Pebble’s Big Voyage", link: "https://t.me/example/2", description: "A tiny sailor, a paper boat and a very long puddle. Great for ages 4 to 7." },
+  { name: "The Sleepy Dragon of Maple Hill", link: "https://t.me/example/3", description: "Nobody can wake the dragon, until a little girl hums him a lullaby." },
+    { name: "Big Doc's Girl", link: "https://t.me/c/1503914933/897", description: "" },
+  { name: "About the Wichita zoo)", link: "https://t.me/c/1503914933/929", description: "" },
+  { name: "The Shorn Lamb", link: "https://t.me/c/1503914933/991", description: "" },
+  { name: "Papa Was a Preacher", link: "https://t.me/c/1503914933/1027", description: "" },
+  { name: "Miss Willie", link: "https://t.me/c/1503914933/1050", description: "" },
+  { name: "P. S. I Love You", link: "https://t.me/c/1503914933/1080", description: "" },
+  { name: "My Posse Don't Do Homework\"", link: "https://t.me/c/1503914933/1093", description: "" },
+  { name: "Miss Charity Comes to Stay", link: "https://t.me/c/1503914933/1123", description: "" },
+  { name: "A White Bird Flying", link: "https://t.me/c/1503914933/1173", description: "" },
+  { name: "Constance (A story of early Plymouth)", link: "https://t.me/c/1503914933/1210", description: "" },
+  { name: "Ever After", link: "https://t.me/c/1503914933/1277", description: "" },
+  { name: "1. Those Miller Girls!", link: "https://t.me/c/1503914933/1335", description: "" },
+  { name: "2. The Motoring Millers", link: "https://t.me/c/1503914933/1364", description: "" },
+  { name: "3. Does Anybody Care About Lou Emma Miller?", link: "https://t.me/c/1503914933/1385", description: "" },
+  { name: "The Burning Lamp", link: "https://t.me/c/1503914933/1409", description: "" },
+  { name: "The Work of Her Hands", link: "https://t.me/c/1503914933/1425", description: "" },
+  { name: "The Tamarack Tree", link: "https://t.me/c/1503914933/1488", description: "" },
+  { name: "They Shoot Canoes, Don't They?", link: "https://t.me/c/1503914933/1580", description: "" },
+  { name: "The Night the Bear ate Goombaw", link: "https://t.me/c/1503914933/1304", description: "" },
+  { name: "The Grasshopper Trap", link: "https://t.me/c/1503914933/5229", description: "" },
+  { name: "Papa's Wife", link: "https://t.me/c/1503914933/1655", description: "" },
+  { name: "1. The Wind Blows Free", link: "https://t.me/c/1503914933/1708", description: "" },
+  { name: "2. The Wide Horizon", link: "https://t.me/c/1503914933/1864", description: "" },
+  { name: "3. The Good Land", link: "https://t.me/c/1503914933/1978", description: "" },
+  { name: "The Complete Tightwad Gazette", link: "https://t.me/c/1503914933/1747", description: "" },
+  { name: "The Captivity of the Oatman Girls", link: "https://t.me/c/1503914933/1933", description: "" },
+  { name: "Waiting... Waiting for Christmas (short story)", link: "https://t.me/c/1503914933/2260", description: "" },
+  { name: "On That Night (Christmas story)", link: "https://t.me/c/1503914933/2278", description: "" },
+  { name: "The Christmas Sweater", link: "https://t.me/c/1503914933/2347", description: "" },
+  { name: "I Married Adventure", link: "https://t.me/c/1503914933/2442", description: "" },
+  { name: "The Noticer", link: "https://t.me/c/1503914933/2610", description: "" },
+  { name: "The Butterfly Effect", link: "https://t.me/c/1503914933/5215", description: "" },
+  { name: "The Little Things", link: "https://t.me/c/1503914933/6886", description: "" },
+  { name: "The Traveler's Gift", link: "https://t.me/c/1503914933/10437", description: "" },
+  { name: "Dr. Elizabeth", link: "https://t.me/c/1503914933/2632", description: "" },
+  { name: "My Mother's Secret", link: "https://t.me/c/1503914933/2766", description: "" },
+  { name: "The Prize Winner of Defiance, Ohio", link: "https://t.me/c/1503914933/2799", description: "" },
+  { name: "1. Miss Buncle's Book", link: "https://t.me/c/1503914933/8384", description: "" },
+  { name: "2. Miss Buncle Married", link: "https://t.me/c/1503914933/2990", description: "" },
+  { name: "3. The Two Mrs. Abbotts", link: "https://t.me/c/1503914933/3218", description: "" },
+  { name: "4. The Four Graces", link: "https://t.me/c/1503914933/3528", description: "" },
+  { name: "1. Katherine Wentworth", link: "https://t.me/c/1503914933/6946", description: "" },
+  { name: "2. The Marriage of Katherine", link: "https://t.me/c/1503914933/7529", description: "" },
+  { name: "1. Bel Lamington", link: "https://t.me/c/1503914933/4289", description: "" },
+  { name: "2. Fletchers End", link: "https://t.me/c/1503914933/5004", description: "" },
+  { name: "The Gentle Art of Swedish Death Cleaning", link: "https://t.me/c/1503914933/3160", description: "" },
+  { name: "All I Really Need to Know I Learned in Kindergarten", link: "https://t.me/c/1503914933/3419", description: "" },
+  { name: "It Was on Fire When I Lay Down on It", link: "https://t.me/c/1503914933/9532", description: "" },
+  { name: "Uh-Oh", link: "https://t.me/c/1503914933/11039", description: "" },
+  { name: "Totally Organized", link: "https://t.me/c/1503914933/3665", description: "" },
+  { name: "1. Chronicles of Avonlea", link: "https://t.me/c/1503914933/3880", description: "" },
+  { name: "2. Further Chronicles of Avonlea", link: "https://t.me/c/1503914933/7793", description: "" },
+  { name: "The Blue Castle", link: "https://t.me/c/1503914933/4605", description: "" },
+  { name: "The Tangled Web", link: "https://t.me/c/1503914933/5609", description: "" },
+  { name: "posted on Gramma Mari's Chapter Books)", link: "https://t.me/c/1589428788/4247", description: "" },
+  { name: "2. Emily Climbs", link: "https://t.me/c/1503914933/6787", description: "" },
+  { name: "3. Emily's Quest", link: "https://t.me/c/1503914933/7049", description: "" },
+  { name: "I Remember Laura\"", link: "https://t.me/c/1503914933/3988", description: "" },
+  { name: "The Christmas Angel", link: "https://t.me/c/1503914933/4121", description: "" },
+  { name: "The Following of the Star", link: "https://t.me/c/1503914933/4141", description: "" },
+  { name: "My Folks Came in a Covered Wagon", link: "https://t.me/c/1503914933/4393", description: "" },
+  { name: "My Personal Color Rainbow", link: "https://t.me/c/1503914933/4499", description: "" },
+];
+/* ============================ END OF LIST ============================ */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeLink = u => /^(https?:\/\/|tg:\/\/)/i.test(u) ? u : "#";
+
+function render(){
+  const q = $("q").value.trim().toLowerCase();
+  const sorted = [...BOOKS].sort((a,b) => a.name.localeCompare(b.name));
+  const hits = q ? sorted.filter(b => (b.name + " " + b.description).toLowerCase().includes(q)) : sorted;
+  $("count").textContent = hits.length + (hits.length === 1 ? " book" : " books") + (q ? " found" : "");
+  $("list").innerHTML = hits.length ? hits.map(b =>
+    `<a class="book" href="${esc(safeLink(b.link))}" target="_blank" rel="noopener noreferrer">
+       <h2>${esc(b.name)}</h2>
+       <p>${esc(b.description)}</p>
+       <span class="open">Open in Telegram</span>
+     </a>`).join("") : `<div class="empty">No books match that search. Try a shorter word.</div>`;
+}
+$("q").addEventListener("input", render);
+
+render();
+</script>
+</body>
+</html>
