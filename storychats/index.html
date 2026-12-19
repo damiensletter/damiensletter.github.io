@@ -39,6 +39,9 @@ input,textarea,button{font:inherit;color:inherit}
 .book h2{font-size:1.15rem;margin:0 0 4px}
 .book p{margin:0 0 8px;color:var(--muted);font-size:.95rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .open{display:inline-block;background:var(--accent);color:var(--accent-ink);padding:6px 12px;border-radius:999px;font-size:.85rem;font-family:system-ui,sans-serif;font-weight:600}
+.main{display:block;color:inherit;text-decoration:none}
+.main:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
+.web{display:inline-block;margin-top:6px;font:.8rem system-ui,sans-serif;color:var(--muted)}
 .empty{padding:28px 12px;text-align:center;color:var(--muted)}
 details{margin-top:36px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
 summary{cursor:pointer;padding:12px 0;font-weight:700}
@@ -70,48 +73,7 @@ textarea.field{min-height:90px;resize:vertical}
    PASTE NEW BOOKS BELOW THIS LINE
    ============================================================ */
 const BOOKS = [
-  { name: "The Little Fox and the Moon", link: "https://t.me/example/1", description: "A gentle bedtime tale about a fox who tries to carry the moon home." },
-  { name: "Captain Pebble’s Big Voyage", link: "https://t.me/example/2", description: "A tiny sailor, a paper boat and a very long puddle. Great for ages 4 to 7." },
-  { name: "The Sleepy Dragon of Maple Hill", link: "https://t.me/example/3", description: "Nobody can wake the dragon, until a little girl hums him a lullaby." },
-    { name: "Big Doc's Girl", link: "https://t.me/c/1503914933/897", description: "" },
-  { name: "About the Wichita zoo)", link: "https://t.me/c/1503914933/929", description: "" },
-  { name: "The Shorn Lamb", link: "https://t.me/c/1503914933/991", description: "" },
-  { name: "Papa Was a Preacher", link: "https://t.me/c/1503914933/1027", description: "" },
-  { name: "Miss Willie", link: "https://t.me/c/1503914933/1050", description: "" },
-  { name: "P. S. I Love You", link: "https://t.me/c/1503914933/1080", description: "" },
-  { name: "My Posse Don't Do Homework\"", link: "https://t.me/c/1503914933/1093", description: "" },
-  { name: "Miss Charity Comes to Stay", link: "https://t.me/c/1503914933/1123", description: "" },
-  { name: "A White Bird Flying", link: "https://t.me/c/1503914933/1173", description: "" },
-  { name: "Constance (A story of early Plymouth)", link: "https://t.me/c/1503914933/1210", description: "" },
-  { name: "Ever After", link: "https://t.me/c/1503914933/1277", description: "" },
-  { name: "1. Those Miller Girls!", link: "https://t.me/c/1503914933/1335", description: "" },
-  { name: "2. The Motoring Millers", link: "https://t.me/c/1503914933/1364", description: "" },
-  { name: "3. Does Anybody Care About Lou Emma Miller?", link: "https://t.me/c/1503914933/1385", description: "" },
-  { name: "The Burning Lamp", link: "https://t.me/c/1503914933/1409", description: "" },
-  { name: "The Work of Her Hands", link: "https://t.me/c/1503914933/1425", description: "" },
-  { name: "The Tamarack Tree", link: "https://t.me/c/1503914933/1488", description: "" },
-  { name: "They Shoot Canoes, Don't They?", link: "https://t.me/c/1503914933/1580", description: "" },
-  { name: "The Night the Bear ate Goombaw", link: "https://t.me/c/1503914933/1304", description: "" },
-  { name: "The Grasshopper Trap", link: "https://t.me/c/1503914933/5229", description: "" },
-  { name: "Papa's Wife", link: "https://t.me/c/1503914933/1655", description: "" },
-  { name: "1. The Wind Blows Free", link: "https://t.me/c/1503914933/1708", description: "" },
-  { name: "2. The Wide Horizon", link: "https://t.me/c/1503914933/1864", description: "" },
-  { name: "3. The Good Land", link: "https://t.me/c/1503914933/1978", description: "" },
-  { name: "The Complete Tightwad Gazette", link: "https://t.me/c/1503914933/1747", description: "" },
-  { name: "The Captivity of the Oatman Girls", link: "https://t.me/c/1503914933/1933", description: "" },
-  { name: "Waiting... Waiting for Christmas (short story)", link: "https://t.me/c/1503914933/2260", description: "" },
-  { name: "On That Night (Christmas story)", link: "https://t.me/c/1503914933/2278", description: "" },
-  { name: "The Christmas Sweater", link: "https://t.me/c/1503914933/2347", description: "" },
-  { name: "I Married Adventure", link: "https://t.me/c/1503914933/2442", description: "" },
-  { name: "The Noticer", link: "https://t.me/c/1503914933/2610", description: "" },
-  { name: "The Butterfly Effect", link: "https://t.me/c/1503914933/5215", description: "" },
-  { name: "The Little Things", link: "https://t.me/c/1503914933/6886", description: "" },
-  { name: "The Traveler's Gift", link: "https://t.me/c/1503914933/10437", description: "" },
-  { name: "Dr. Elizabeth", link: "https://t.me/c/1503914933/2632", description: "" },
-  { name: "My Mother's Secret", link: "https://t.me/c/1503914933/2766", description: "" },
-  { name: "The Prize Winner of Defiance, Ohio", link: "https://t.me/c/1503914933/2799", description: "" },
-  { name: "1. Miss Buncle's Book", link: "https://t.me/c/1503914933/8384", description: "" },
-  { name: "2. Miss Buncle Married", link: "https://t.me/c/1503914933/2990", description: "" },
+   { name: "2. Miss Buncle Married", link: "https://t.me/c/1503914933/2990", description: "" },
   { name: "3. The Two Mrs. Abbotts", link: "https://t.me/c/1503914933/3218", description: "" },
   { name: "4. The Four Graces", link: "https://t.me/c/1503914933/3528", description: "" },
   { name: "1. Katherine Wentworth", link: "https://t.me/c/1503914933/6946", description: "" },
@@ -135,6 +97,9 @@ const BOOKS = [
   { name: "The Following of the Star", link: "https://t.me/c/1503914933/4141", description: "" },
   { name: "My Folks Came in a Covered Wagon", link: "https://t.me/c/1503914933/4393", description: "" },
   { name: "My Personal Color Rainbow", link: "https://t.me/c/1503914933/4499", description: "" },
+  { name: "The Little Fox and the Moon", link: "https://t.me/example/1", description: "A gentle bedtime tale about a fox who tries to carry the moon home." },
+  { name: "Captain Pebble’s Big Voyage", link: "https://t.me/example/2", description: "A tiny sailor, a paper boat and a very long puddle. Great for ages 4 to 7." },
+  { name: "The Sleepy Dragon of Maple Hill", link: "https://t.me/example/3", description: "Nobody can wake the dragon, until a little girl hums him a lullaby." },
 ];
 /* ============================ END OF LIST ============================ */
 
@@ -142,17 +107,47 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeLink = u => /^(https?:\/\/|tg:\/\/)/i.test(u) ? u : "#";
 
+/* Turns a normal Telegram link (https://t.me/...) into an app link (tg://...)
+   so the tap opens the Telegram app directly, skipping the web page. */
+function toApp(u){
+  try{
+    const x = new URL(u);
+    if(x.protocol === "tg:") return u;
+    if(!/^(www\.)?(t\.me|telegram\.me|telegram\.dog)$/i.test(x.hostname)) return u;
+    const p = x.pathname.split("/").filter(Boolean);
+    if(p[0] === "s") p.shift();
+    if(!p.length) return u;
+    const start = x.searchParams.get("start");
+    if(p[0] === "joinchat" && p[1]) return "tg://join?invite=" + p[1];
+    if(p[0][0] === "+") return "tg://join?invite=" + p[0].slice(1);
+    if(p[0] === "c" && p[1]){
+      let r = "tg://privatepost?channel=" + p[1];
+      if(p.length >= 3) r += "&post=" + p[p.length-1];
+      if(p.length >= 4) r += "&thread=" + p[2];
+      return r;
+    }
+    let r = "tg://resolve?domain=" + p[0];
+    if(p.length >= 2) r += "&post=" + p[p.length-1];
+    if(p.length >= 3) r += "&thread=" + p[1];
+    if(start) r += "&start=" + encodeURIComponent(start);
+    return r;
+  }catch(e){ return u; }
+}
+
 function render(){
   const q = $("q").value.trim().toLowerCase();
   const sorted = [...BOOKS].sort((a,b) => a.name.localeCompare(b.name));
   const hits = q ? sorted.filter(b => (b.name + " " + b.description).toLowerCase().includes(q)) : sorted;
   $("count").textContent = hits.length + (hits.length === 1 ? " book" : " books") + (q ? " found" : "");
   $("list").innerHTML = hits.length ? hits.map(b =>
-    `<a class="book" href="${esc(safeLink(b.link))}" target="_blank" rel="noopener noreferrer">
-       <h2>${esc(b.name)}</h2>
-       <p>${esc(b.description)}</p>
-       <span class="open">Open in Telegram</span>
-     </a>`).join("") : `<div class="empty">No books match that search. Try a shorter word.</div>`;
+    `<div class="book">
+       <a class="main" href="${esc(toApp(safeLink(b.link)))}">
+         <h2>${esc(b.name)}</h2>
+         <p>${esc(b.description)}</p>
+         <span class="open">Open in Telegram</span>
+       </a>
+       <a class="web" href="${esc(safeLink(b.link))}" target="_blank" rel="noopener noreferrer">Open on the web instead</a>
+     </div>`).join("") : `<div class="empty">No books match that search. Try a shorter word.</div>`;
 }
 $("q").addEventListener("input", render);
 
