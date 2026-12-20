@@ -5,8 +5,8 @@
 <title>Book Code Maker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f3f0fa;--surface:#fff;--ink:#221b3a;--muted:#6a6188;--line:#d9d3ea;--accent:#4b3bb0;--on:#fff;box-sizing:border-box}
-@media (prefers-color-scheme:dark){:root{--bg:#15122b;--surface:#1f1b3d;--ink:#efeaff;--muted:#a79fcb;--line:#352f5e;--accent:#e8a317;--on:#1b1400;color-scheme:dark}}
+:root{--bg:#f3f0fa;--surface:#fff;--ink:#221b3a;--muted:#6a6188;--line:#d9d3ea;--accent:#4b3bb0;--on:#fff;--ok:#1f8a4c;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#15122b;--surface:#1f1b3d;--ink:#efeaff;--muted:#a79fcb;--line:#352f5e;--accent:#e8a317;--on:#1b1400;--ok:#4cc77f;color-scheme:dark}}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
 .wrap{max-width:860px;margin:0 auto;padding:20px 16px 90px}
@@ -17,9 +17,9 @@ input,textarea,button{font:inherit;color:inherit}
 textarea.field{min-height:120px;resize:vertical;font-size:.92rem}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .btn{margin:12px 8px 0 0;padding:10px 17px;border:0;border-radius:999px;background:var(--accent);color:var(--on);font:700 .92rem system-ui,sans-serif;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn:disabled{opacity:.5}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn:disabled{opacity:.5}.btn.sm{padding:6px 12px;margin:0}
+.btn.big{flex:1;padding:16px 10px;font-size:1.05rem;margin:0}.btn.big:first-child{background:var(--ok);color:#fff}
 .status{margin:12px 0 6px;color:var(--muted)}.err{color:#c0392b}
-.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 .out{min-height:110px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;border:2px dashed var(--accent)}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
 th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -30,21 +30,37 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
 .eg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.eg label{margin:6px 0 3px;font-size:.85rem}.eg .w{grid-column:1/-1}
 @media (max-width:600px){.eg{grid-template-columns:1fr}}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rv{position:fixed;inset:0;background:var(--bg);z-index:50;overflow-y:auto}
+.rvbox{max-width:640px;margin:0 auto;padding:14px 16px 60px}
+.rvtop{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pbar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin:10px 0 14px}.pbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.rt{font-size:1.5rem;line-height:1.2;margin:4px 0 8px}
+.tg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;color:var(--muted);font-size:.9rem}
+.found{background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:14px}
+.found.nf{border-color:#c0392b}.lbl{font:700 .75rem system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+.fc{display:flex;gap:14px}.fc img,.nocov{flex:0 0 96px;width:96px;height:144px;object-fit:cover;border-radius:6px;background:var(--line)}
+.nocov{display:grid;place-items:center;color:var(--muted);font-size:.8rem}
+.dsc{margin:8px 0 0;font-size:.9rem;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.q{font-size:1.2rem;font-weight:700;margin:18px 0 8px}.yn{display:flex;gap:12px;margin-top:6px}
+.alt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:6px;margin-top:8px;cursor:pointer}
+.alt img{width:34px;height:51px;object-fit:cover;border-radius:3px;background:var(--line)}
 </style>
 </head>
 <body>
 <main class="wrap">
   <h1>Book Code Maker</h1>
-  <p class="sub">Make, open and edit locked catalogs for the Story Time Library.</p>
+  <p class="sub">Make, open and check locked catalogs for the Story Time Library.</p>
 
-  <label for="inv">Chat invite link <span class="hint">(required: it locks and unlocks the catalog)</span></label>
+  <label for="inv">Chat invite link <span class="hint">(required)</span></label>
   <input id="inv" class="field" type="text" placeholder="https://t.me/+AbC123...">
+  <label for="pin">PIN for this chat <span class="hint">(4 digits or more. Readers need it to open the catalog.)</span></label>
+  <input id="pin" class="field" type="password" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="1234">
   <label for="cname">Chat name <span class="hint">(optional, shown on the catalog button and on each book)</span></label>
   <input id="cname" class="field" type="text" placeholder="Story Chat">
 
   <h2>1. Open an existing catalog <span class="hint">(optional)</span></h2>
   <p class="sub">Paste the locked line from your library code to see and edit all its books.</p>
-  <textarea id="old" class="field" style="min-height:80px" placeholder="&quot;3fa9c2d41b7e.xxxx.xxxx.xxxx&quot;,"></textarea>
+  <textarea id="old" class="field" style="min-height:80px" placeholder="&quot;3fa9c2d41b7e.xxxx.xxxx.xxxx.2&quot;,"></textarea>
   <button class="btn" id="load" type="button">Open catalog</button>
 
   <h2>2. Add books <span class="hint">(optional)</span></h2>
@@ -52,19 +68,22 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
   <label for="strip">Extra words to remove from the start of names <span class="hint">(optional, comma separated)</span></label>
   <input id="strip" class="field" type="text" value="Book:" placeholder="Book:">
   <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Turn prefixes like “Short Story:” into tags</label>
-  <label for="tagw">Prefixes to turn into tags <span class="hint">(comma separated. The title keeps no prefix, and the prefix becomes a tag on the book. Anything not listed here, like “Book:”, is only removed by the box above.)</span></label>
+  <label for="tagw">Prefixes to turn into tags <span class="hint">(comma separated)</span></label>
   <input id="tagw" class="field" type="text" value="Short Story, Novella, Poem, Fable, Fairy Tale">
-  <label style="font-weight:400"><input type="checkbox" id="dolook" checked> Look up details on Open Library</label>
-  <div class="row"><button class="btn" id="go" type="button">Add these books</button><button class="btn ghost" id="blank" type="button">+ Add one by hand</button><button class="btn ghost" id="stop" type="button" hidden>Stop</button></div>
+  <label style="font-weight:400"><input type="checkbox" id="dolook" checked> Look each book up on Open Library</label>
+  <label style="font-weight:400"><input type="checkbox" id="autotg" checked> Open each book in Telegram automatically while I check it</label>
+  <div class="row"><button class="btn" id="go" type="button">Check books &amp; encode</button><button class="btn ghost" id="blank" type="button">+ Add one by hand</button></div>
   <p class="status" id="status" role="status"></p>
-  <div class="bar" id="barWrap" hidden><i id="bar"></i></div>
 
   <div id="books" hidden>
     <h2>3. Your books</h2>
     <p class="sub" id="sum"></p>
-    <input id="tq" class="field" type="search" placeholder="Search your books" aria-label="Search your books">
+    <div class="row"><button class="btn ghost" id="again" type="button" style="margin:0">Check every book again</button></div>
+    <input id="tq" class="field" style="margin-top:12px" type="search" placeholder="Search your books" aria-label="Search your books">
     <div class="scroll"><table><thead><tr><th>Keep</th><th></th><th>Book</th><th>Edit</th></tr></thead><tbody id="rows"></tbody></table></div>
     <p id="moreRow" hidden><button class="btn ghost" id="more" type="button">Show more</button></p>
+    <details style="margin-top:18px"><summary><b>Original list</b> <span class="hint">(just names and links, easy to paste back into step 2)</span></summary>
+      <textarea id="orig" class="field" readonly style="margin-top:8px"></textarea><button class="btn ghost" id="copyOrig" type="button">Copy list</button></details>
   </div>
 
   <h2>4. Locked code</h2>
@@ -72,6 +91,12 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
   <textarea id="out" class="field out" readonly placeholder="Your locked line appears here."></textarea>
   <button class="btn" id="copy" type="button">Copy code</button>
 </main>
+
+<div class="rv" id="rv" hidden role="dialog" aria-modal="true" aria-label="Check books"><div class="rvbox">
+  <div class="rvtop"><b id="rvn"></b><span><button class="btn ghost sm" id="rvback" type="button">← Back</button> <button class="btn ghost sm" id="rvexit" type="button">Stop for now</button></span></div>
+  <div class="pbar"><i id="rvbar"></i></div>
+  <div id="rvbody"></div>
+</div></div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -82,13 +107,20 @@ const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const zip=async(u,z)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(z?new CompressionStream("gzip"):new DecompressionStream("gzip"))).arrayBuffer());
-const dk=async(k,salt)=>crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},await crypto.subtle.importKey("raw",enc.encode(k),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+const dk=async(k,salt,it)=>crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},await crypto.subtle.importKey("raw",enc.encode(k),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 const cid=async k=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("id:"+k))).slice(0,6)].map(x=>x.toString(16).padStart(2,"0")).join("");
-async function seal(k,o){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),body=await zip(enc.encode(JSON.stringify(o)),true),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await dk(k,salt),body));return[await cid(k),b64(salt),b64(iv),b64(ct)].join(".")}
-async function unseal(k,str){const[,s,i,c]=str.split(".");const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(i)},await dk(k,unb64(s)),unb64(c));return JSON.parse(dec.decode(await zip(new Uint8Array(pt),false)))}
+async function seal(k,p,o){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),body=await zip(enc.encode(JSON.stringify(o)),true),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await dk(k+"|"+p,salt,600000),body));return[await cid(k),b64(salt),b64(iv),b64(ct),"2"].join(".")}
+async function unseal(k,p,str){const[,s,i,c,v]=str.split(".");const n=v==="2",pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(i)},await dk(n?k+"|"+p:k,unb64(s),n?600000:200000),unb64(c));return JSON.parse(dec.decode(await zip(new Uint8Array(pt),false)))}
 
 const keyOf=s=>{s=String(s||"").trim();const m=s.match(/(?:t\.me|telegram\.me|telegram\.dog)\/(?:joinchat\/|\+)([\w-]+)/i)||s.match(/invite=([\w-]+)/i)||s.match(/t\.me\/(\w{4,})/i);return m?m[1]:s.replace(/^\+/,"").replace(/[^\w-]/g,"")};
+function toApp(u){try{const x=new URL(u);if(x.protocol==="tg:")return u;if(!/^(www\.)?(t\.me|telegram\.me|telegram\.dog)$/i.test(x.hostname))return u;
+const p=x.pathname.split("/").filter(Boolean);if(p[0]==="s")p.shift();if(!p.length)return u;const st=x.searchParams.get("start");
+if(p[0]==="joinchat"&&p[1])return"tg://join?invite="+p[1];if(p[0][0]==="+")return"tg://join?invite="+p[0].slice(1);
+if(p[0]==="c"&&p[1]){let r="tg://privatepost?channel="+p[1];if(p.length>=3)r+="&post="+p[p.length-1];if(p.length>=4)r+="&thread="+p[2];return r}
+let r="tg://resolve?domain="+p[0];if(p.length>=2)r+="&post="+p[p.length-1];if(p.length>=3)r+="&thread="+p[1];if(st)r+="&start="+encodeURIComponent(st);return r}catch(e){return u}}
+function openTg(link){const h=toApp(link),a=document.createElement("a");a.href=h;if(!/^tg:/i.test(h)){a.target="_blank";a.rel="noopener"}document.body.appendChild(a);a.click();a.remove()}
 
+/* ---------- reading pasted messages ---------- */
 function cleanName(raw,extra){
   let s=raw.replace(/[\u200B-\u200F\uFE0E\uFE0F\u2060\uFEFF]/g,"").replace(/\s+/g," ").trim(),ch=true;
   while(ch){const b=s;
@@ -125,12 +157,13 @@ function cleanDesc(d){if(!d)return"";if(typeof d==="object")d=d.value||"";
   d=d.split(/\r?\n-{5,}/)[0].replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/\[\d+\]:\s*\S+/g,"").replace(/\s+/g," ").trim();
   return d.length>700?d.slice(0,697).replace(/\s+\S*$/,"")+"...":d}
 async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
-async function lookup(name){
+async function searchDocs(name){
   const f="key,title,author_name,first_publish_year,subject,cover_i,number_of_pages_median,ratings_average";
   const alt=name.replace(/[\(\[].*?[\)\]]/g,"").replace(/\bby\s.+$/i,"").replace(/\s+/g," ").trim(),w=alt.split(" "),qs=[name,alt];if(w.length>4)qs.push(w.slice(0,4).join(" "));
-  let docs=[];for(const q of[...new Set(qs)].filter(Boolean)){const s=await jget(`${OL}/search.json?q=${encodeURIComponent(q)}&limit=6&fields=${f}`);docs=s.docs||[];if(docs.length)break}
-  if(!docs.length)return null;
-  const n=norm(name),d=docs.find(x=>norm(x.title||"")===n)||docs.find(x=>x.cover_i)||docs[0];
+  for(const q of[...new Set(qs)].filter(Boolean)){const s=await jget(`${OL}/search.json?q=${encodeURIComponent(q)}&limit=8&fields=${f}`);if((s.docs||[]).length)return s.docs}
+  return[]}
+const bestDoc=(docs,name)=>{const n=norm(name);return docs.find(x=>norm(x.title||"")===n)||docs.find(x=>x.cover_i)||docs[0]};
+async function buildInfo(d){
   const out={match:d.title+(d.author_name?" — "+d.author_name[0]:""),author:(d.author_name||[]).slice(0,2).join(", "),year:d.first_publish_year,
     pages:d.number_of_pages_median,rating:d.ratings_average?Math.round(d.ratings_average*10)/10:undefined,
     cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:"",
@@ -142,28 +175,32 @@ async function lookup(name){
   return out}
 
 /* ---------- the book list ---------- */
-let rows=[],editing=new Set(),lim=100,stopFlag=false,timer=0;
-const toRow=b=>({name:b.name||"",link:b.link||"",author:b.author||"",cover:b.cover||"",description:b.description||"",series:b.series||"",genres:b.genres||[],year:b.year,pages:b.pages,rating:b.rating,match:b.match||"",note:b.note||"",use:true});
+let rows=[],editing=new Set(),lim=100,timer=0;
+const toRow=b=>({name:b.name||"",link:b.link||"",tags:b.tags||[],author:b.author||"",cover:b.cover||"",description:b.description||"",series:b.series||"",genres:b.genres||b.tags||[],year:b.year,pages:b.pages,rating:b.rating,match:b.match||"",note:b.note||"",use:true,ok:!!b.ok});
 const img=r=>r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:"";
-const info=r=>`<b>${esc(r.name||"(no title)")}</b><br><span class="hint">${esc(r.author||r.note||"")}${r.match?" · matched: "+esc(r.match):""}${r.genres.length?"<br>Tags: "+esc(r.genres.join(", ")):""}</span>`;
+const info=r=>`<b>${esc(r.name||"(no title)")}</b><br><span class="hint">${esc(r.author||r.note||"")}${r.match?" · matched: "+esc(r.match):""}${r.genres.length?"<br>Tags: "+esc(r.genres.join(", ")):""}${r.ok?"":"<br>Not checked yet"}</span>`;
 function rowHtml(i){const r=rows[i],ed=editing.has(i);
   let h=`<tr data-r="${i}"><td><input type="checkbox" data-u="${i}" ${r.use?"checked":""} aria-label="Keep ${esc(r.name)}"></td><td>${img(r)}</td><td>${info(r)}</td><td><button class="pen" data-e="${i}" aria-expanded="${ed}" aria-label="Edit ${esc(r.name)}">✏️</button></td></tr>`;
   if(ed){const f=(k,l,c="")=>`<div class="${c}"><label>${l}</label><input class="field" data-f="${k}" data-i="${i}" value="${esc(k==="genres"?r.genres.join(", "):r[k])}"></div>`;
-    h+=`<tr class="ed"><td colspan="4"><div class="eg">${f("name","Title")}${f("link","Telegram link")}${f("cover","Cover link (image URL)","w")}${f("author","Author")}${f("series","Series")}${f("genres","Genres (comma separated)","w")}<div class="w"><label>Description</label><textarea class="field" style="min-height:90px" data-f="description" data-i="${i}">${esc(r.description)}</textarea></div></div><button class="btn ghost" data-clear="${i}" type="button">Clear details</button><button class="btn" data-e="${i}" type="button">Done</button></td></tr>`}
+    h+=`<tr class="ed"><td colspan="4"><div class="eg">${f("name","Title")}${f("link","Telegram link")}${f("cover","Cover link (image URL)","w")}${f("author","Author")}${f("series","Series")}${f("genres","Tags / genres (comma separated)","w")}<div class="w"><label>Description</label><textarea class="field" style="min-height:90px" data-f="description" data-i="${i}">${esc(r.description)}</textarea></div></div><button class="btn ghost" data-clear="${i}" type="button">Clear details</button><button class="btn" data-e="${i}" type="button">Done</button></td></tr>`}
   return h}
 function show(){
   const q=$("tq").value.trim().toLowerCase(),idx=rows.map((r,i)=>i).filter(i=>!q||(rows[i].name+" "+rows[i].author).toLowerCase().includes(q));
   $("rows").innerHTML=idx.slice(0,lim).map(rowHtml).join("");$("moreRow").hidden=idx.length<=lim;$("books").hidden=!rows.length;sum()}
-const sum=()=>{$("sum").textContent=rows.filter(r=>r.use).length+" of "+rows.length+" books will be locked into the catalog."};
+function sum(){const k=rows.filter(r=>r.use),u=k.filter(r=>!r.ok).length;
+  $("sum").textContent=k.length+" of "+rows.length+" books will be locked into the catalog."+(u?` ${u} not checked yet.`:"");
+  $("orig").value=k.map(r=>r.name+"\n"+r.link).join("\n\n")}
 function schedule(){clearTimeout(timer);$("out").value="Locking…";timer=setTimeout(finish,500)}
+const pinOk=()=>/^\d{4,10}$/.test($("pin").value.trim());
 async function finish(){
   const key=keyOf($("inv").value);
   if(!key){$("out").value="Enter the chat invite link first.";return}
+  if(!pinOk()){$("out").value="Enter a PIN of 4 or more digits first.";return}
   const books=rows.filter(r=>r.use&&r.name.trim()&&r.link.trim()).map(r=>{const o={name:r.name.trim(),link:r.link.trim()};
     for(const k of["author","cover","description","series"])if(r[k])o[k]=r[k];if(r.genres.length)o.genres=r.genres;
     for(const k of["year","pages","rating"])if(r[k])o[k]=r[k];return o});
   if(!books.length){$("out").value="No books selected yet.";return}
-  try{$("out").value='  "'+await seal(key,{name:$("cname").value.trim()||"Catalog",books})+'",'}
+  try{$("out").value='  "'+await seal(key,$("pin").value.trim(),{name:$("cname").value.trim()||"Catalog",books})+'",'}
   catch(e){$("out").value="Could not lock the catalog: "+e.message+". Open this file in a normal browser tab."}}
 
 $("rows").addEventListener("change",e=>{const t=e.target;
@@ -171,47 +208,99 @@ $("rows").addEventListener("change",e=>{const t=e.target;
   else if(t.dataset.f){const i=t.dataset.i,tr=$("rows").querySelector(`tr[data-r="${i}"]`);
     if(tr){const r=rows[i];tr.children[1].innerHTML=img(r);tr.children[2].innerHTML=info(r)}}});
 $("rows").addEventListener("input",e=>{const t=e.target;if(!t.dataset.f)return;const r=rows[t.dataset.i];
-  r[t.dataset.f]=t.dataset.f==="genres"?t.value.split(",").map(x=>x.trim()).filter(Boolean):t.value;schedule()});
+  r[t.dataset.f]=t.dataset.f==="genres"?t.value.split(",").map(x=>x.trim()).filter(Boolean):t.value;sum();schedule()});
 $("rows").addEventListener("click",e=>{
   const p=e.target.closest("[data-e]");if(p){const i=+p.dataset.e;editing.has(i)?editing.delete(i):editing.add(i);show();return}
   const c=e.target.closest("[data-clear]");if(c){const r=rows[c.dataset.clear];Object.assign(r,{author:"",cover:"",description:"",series:"",genres:[],year:undefined,pages:undefined,rating:undefined,match:""});show();schedule()}});
 $("tq").addEventListener("input",()=>{lim=100;show()});$("more").addEventListener("click",()=>{lim+=100;show()});
-for(const id of["inv","cname"])$(id).addEventListener("input",schedule);
+for(const id of["inv","pin","cname"])$(id).addEventListener("input",schedule);
+const copyFrom=(btn,el,label)=>btn.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(el.value)}catch(e){el.select();document.execCommand("copy")}btn.textContent="Copied";setTimeout(()=>btn.textContent=label,2500)});
+copyFrom($("copy"),$("out"),"Copy code");copyFrom($("copyOrig"),$("orig"),"Copy list");
 
 $("load").addEventListener("click",async()=>{
-  const key=keyOf($("inv").value),m=$("old").value.match(/[0-9a-f]{12}\.[\w+\/=]+\.[\w+\/=]+\.[\w+\/=]+/);
-  if(!key){$("status").innerHTML='<span class="err">Enter the chat invite link first.</span>';return}
-  if(!m){$("status").innerHTML='<span class="err">Paste the locked line from your library code first.</span>';return}
-  $("status").textContent="Opening…";
-  try{const c=await unseal(key,m[0]);rows=c.books.map(toRow);editing.clear();lim=100;if(!$("cname").value.trim())$("cname").value=c.name;
-    show();schedule();$("status").textContent="Opened “"+c.name+"” with "+rows.length+" books. Tap the pencil to edit any book."}
-  catch(e){$("status").innerHTML='<span class="err">That code does not open with this invite link.</span>'}});
+  const key=keyOf($("inv").value),m=$("old").value.match(/[0-9a-f]{12}\.[\w+\/=]+\.[\w+\/=]+\.[\w+\/=]+(?:\.2)?/),st=$("status");
+  if(!key){st.innerHTML='<span class="err">Enter the chat invite link first.</span>';return}
+  if(!m){st.innerHTML='<span class="err">Paste the locked line from your library code first.</span>';return}
+  const legacy=m[0].split(".").length===4;
+  if(!legacy&&!pinOk()){st.innerHTML='<span class="err">Enter this chat’s PIN first.</span>';return}
+  st.textContent="Opening…";
+  try{const c=await unseal(key,$("pin").value.trim(),m[0]);rows=c.books.map(b=>toRow({...b,ok:true}));editing.clear();lim=100;if(!$("cname").value.trim())$("cname").value=c.name;
+    show();schedule();st.textContent="Opened “"+c.name+"” with "+rows.length+" books. Tap the pencil to edit any book, or “Check every book again”."+(legacy?" This catalog used the old lock without a PIN. Enter a PIN above and the code below will lock it with one.":"")}
+  catch(e){st.innerHTML='<span class="err">That code does not open with this invite link and PIN.</span>'}});
 
-$("blank").addEventListener("click",()=>{rows.push(toRow({note:"New book"}));editing.add(rows.length-1);lim=Math.max(lim,rows.length);$("tq").value="";show();schedule();
+$("blank").addEventListener("click",()=>{rows.push(toRow({note:"New book",ok:true}));editing.add(rows.length-1);lim=Math.max(lim,rows.length);$("tq").value="";show();schedule();
   const t=$("rows").querySelector(".ed");if(t)t.scrollIntoView({block:"center",behavior:"smooth"})});
 
-$("go").addEventListener("click",async()=>{
-  const extra=$("strip").value.split(",").map(x=>x.trim()).filter(Boolean),tw=$("dotag").checked?$("tagw").value.split(",").map(x=>x.trim()).filter(Boolean):[],{books,skipped}=parse($("src").value,extra,tw);
-  const have=new Set(rows.map(r=>r.link)),list=[];let dup=0;
-  for(const b of books){if(have.has(b.link)){dup++;continue}have.add(b.link);list.push(b)}
-  if(!list.length){$("status").textContent=books.length?"Those books are already in your list.":"Nothing found. Paste messages that have a book name and a link.";return}
-  stopFlag=false;let failed=false,found=0;const look=$("dolook").checked;
-  $("barWrap").hidden=false;$("stop").hidden=false;$("go").disabled=true;
-  for(let i=0;i<list.length;i++){
-    let meta=null,err="";
-    if(look&&!stopFlag&&!failed){
-      $("status").textContent=`Looking up ${i+1} of ${list.length}: ${list[i].name}`;$("bar").style.width=(i/list.length*100)+"%";
-      try{meta=await lookup(list[i].name);if(meta)found++}catch(e){err="Lookup failed: "+e.message;if(e instanceof TypeError)failed=true}
-      await sleep(300)}
-    rows.push(toRow({...list[i],...(meta||{}),genres:[...new Set([...(list[i].tags||[]),...((meta&&meta.genres)||[])])],note:meta?"":err||(look?"Not found on Open Library":"")}));
-    if(i%5===4)show()}
-  $("bar").style.width="100%";$("stop").hidden=true;$("go").disabled=false;$("src").value="";lim=Math.max(lim,rows.length>300?lim:rows.length);show();schedule();
-  $("status").innerHTML=(failed?'<span class="err">Couldn’t reach Open Library, so books were added with just a name and link. Open this file in a normal browser tab and check your internet.</span> ':"")+
-    `Added ${list.length} books${look&&!failed?` (${found} matched on Open Library)`:""}.${stopFlag?" Lookup was stopped early.":""}${dup?` ${dup} already in the list.`:""}${skipped.length?" Skipped (needs a name and a link together): "+esc(skipped.join("; ")):""}`});
-$("stop").addEventListener("click",()=>{stopFlag=true});
-$("copy").addEventListener("click",async()=>{const t=$("out");
-  try{await navigator.clipboard.writeText(t.value);$("copy").textContent="Copied"}catch(e){t.select();document.execCommand("copy");$("copy").textContent="Copied"}
-  setTimeout(()=>$("copy").textContent="Copy code",2500)});
+/* ---------- the check-one-book-at-a-time screen ---------- */
+let queue=[],qi=0,cands={},ed=null,altDocs=[],tok=0,mode="";
+const hasInfo=r=>r.cover||r.description||r.author;
+function cand(ri){if(cands[ri])return cands[ri];const r=rows[ri];
+  return cands[ri]=(async()=>{
+    if(r.ok&&hasInfo(r))return{saved:true,info:{...r,match:r.match||r.name}};
+    if(!$("dolook").checked)return{off:true};
+    try{const docs=await searchDocs(r.name);if(!docs.length)return{docs:[]};return{docs,info:await buildInfo(bestDoc(docs,r.name))}}
+    catch(e){return{err:e.message}}})()}
+function startReview(list){queue=list;qi=0;$("rv").hidden=false;document.body.style.overflow="hidden";enter(0)}
+function enter(i){
+  if(i>=queue.length||i<0){if(i<0)return;return endReview()}
+  qi=i;const r=rows[queue[i]];if($("autotg").checked&&r.link)openTg(r.link);
+  for(let k=i;k<i+3&&k<queue.length;k++)cand(queue[k]);
+  $("rvn").textContent="Book "+(i+1)+" of "+queue.length;$("rvbar").style.width=(i/queue.length*100)+"%";showCheck()}
+function endReview(){$("rv").hidden=true;document.body.style.overflow="";tok++;show();schedule();
+  $("status").textContent="Checked "+rows.filter(r=>r.ok).length+" of "+rows.length+" books. Your locked code is ready below."}
+const tgBar=r=>`<p class="tg">${$("autotg").checked?"Opened in Telegram.":""} <button class="btn ghost sm" data-a="open" type="button">Open in Telegram</button> <a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">open on web</a></p>`;
+async function showCheck(){
+  const t=++tok,ri=queue[qi],r=rows[ri];mode="check";
+  const head=`<h2 class="rt">${esc(r.name)}</h2>${tgBar(r)}`;
+  $("rvbody").innerHTML=head+'<p class="hint">Searching Open Library…</p>';
+  const c=await cand(ri);if(t!==tok)return;let h=head;
+  if(c.info){const i=c.info,meta=[i.author,i.year,i.pages&&i.pages+" pages",i.series&&"Series: "+i.series].filter(Boolean).map(esc).join(" · ");
+    h+=`<div class="found"><div class="lbl">${c.saved?"Saved details":"Found on Open Library"}</div><div class="fc">${i.cover?`<img src="${esc(i.cover)}" alt="">`:'<div class="nocov">No cover</div>'}<div><b>${esc(i.match||i.name)}</b><br><span class="hint">${meta}</span>${(i.genres||[]).length?`<br><span class="hint">${esc(i.genres.join(", "))}</span>`:""}<p class="dsc">${esc(i.description||"")}</p></div></div></div>
+    <p class="q">Is this correct?</p><div class="yn"><button class="btn big" id="yes" data-a="yes" type="button">✓ Correct</button><button class="btn big ghost" id="no" data-a="no" type="button">✗ Incorrect</button></div>`}
+  else{h+=`<div class="found nf"><b>${c.err?"Couldn’t reach Open Library ("+esc(c.err)+").":c.off?"Open Library lookup is turned off.":"Can’t find any matches."}</b></div>
+    <div class="yn" style="margin-top:14px"><button class="btn big" id="keep" data-a="keep" type="button">Keep name &amp; link only</button><button class="btn big ghost" id="no" data-a="no" type="button">Edit details</button></div>`}
+  $("rvbody").innerHTML=h}
+function formHtml(){const f=(k,l,w)=>`<div class="${w?"w":""}"><label>${l}</label><input class="field" data-ef="${k}" value="${esc(k==="genres"?ed.genres.join(", "):ed[k])}"></div>`;
+  return`<div class="eg">${f("name","Title")}${f("link","Telegram link")}${f("cover","Cover link (image URL)",1)}${f("author","Author")}${f("series","Series")}${f("genres","Tags / genres (comma separated)",1)}<div class="w"><label>Description</label><textarea class="field" style="min-height:90px" data-ef="description">${esc(ed.description)}</textarea></div></div>`}
+function altHtml(){return altDocs.length?altDocs.map((d,k)=>`<button class="alt" data-a="pick" data-d="${k}" type="button">${d.cover_i?`<img src="https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg" alt="">`:'<img alt="">'}<span><b>${esc(d.title)}</b><br><span class="hint">${esc((d.author_name||[])[0]||"")} ${d.first_publish_year?"("+d.first_publish_year+")":""}</span></span></button>`).join(""):'<p class="hint">No other matches found. Fill in the details yourself, or try different search words.</p>'}
+async function showEdit(){
+  const t=++tok,ri=queue[qi],r=rows[ri];mode="edit";
+  ed={name:r.name,link:r.link,cover:r.cover,author:r.author,series:r.series,genres:[...r.genres],description:r.description,year:r.year,pages:r.pages,rating:r.rating};
+  $("rvbody").innerHTML=`<h2 class="rt">Edit this book</h2>${tgBar(r)}<div id="ef">${formHtml()}</div>
+   <h3 style="margin:18px 0 4px">Pick a different Open Library match</h3>
+   <div class="row"><input id="aq" class="field" style="flex:1" value="${esc(r.name)}" aria-label="Search words"><button class="btn sm" data-a="search" type="button">Search</button></div>
+   <div id="alts"><p class="hint">Searching…</p></div>
+   <div class="yn" style="margin-top:18px"><button class="btn big" data-a="save" type="button">Save &amp; next</button><button class="btn big ghost" data-a="remove" type="button">Leave this book out</button></div>`;
+  const c=await cands[ri];if(t!==tok)return;
+  if(c&&c.docs){altDocs=c.docs}else{try{altDocs=await searchDocs(r.name)}catch(e){altDocs=[]}}
+  if(t===tok)$("alts").innerHTML=altHtml()}
+$("rvbody").addEventListener("input",e=>{const k=e.target.dataset.ef;if(!k)return;ed[k]=k==="genres"?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value});
+$("rvbody").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,ri=queue[qi],r=rows[ri];
+  if(a==="open"){openTg(r.link)}
+  else if(a==="yes"){const c=await cands[ri];if(c&&!c.saved&&c.info){const i=c.info;Object.assign(r,{author:i.author||"",cover:i.cover||"",description:i.description||"",series:i.series||"",year:i.year,pages:i.pages,rating:i.rating,match:i.match||"",genres:[...new Set([...r.tags,...(i.genres||[])])]})}r.ok=true;enter(qi+1)}
+  else if(a==="keep"){r.ok=true;enter(qi+1)}
+  else if(a==="no"){showEdit()}
+  else if(a==="save"){Object.assign(r,{name:ed.name.trim()||r.name,link:ed.link.trim()||r.link,cover:ed.cover.trim(),author:ed.author,series:ed.series,genres:ed.genres,description:ed.description,year:ed.year,pages:ed.pages,rating:ed.rating,match:"",ok:true});delete cands[ri];enter(qi+1)}
+  else if(a==="remove"){r.use=false;r.ok=true;enter(qi+1)}
+  else if(a==="search"){const q=$("aq").value.trim();if(!q)return;$("alts").innerHTML='<p class="hint">Searching…</p>';try{altDocs=await searchDocs(q)}catch(x){altDocs=[]}$("alts").innerHTML=altHtml()}
+  else if(a==="pick"){const d=altDocs[+b.dataset.d];$("alts").insertAdjacentHTML("afterbegin",'<p class="hint">Getting details…</p>');
+    try{const i=await buildInfo(d);Object.assign(ed,{cover:i.cover,author:i.author,series:i.series,description:i.description,year:i.year,pages:i.pages,rating:i.rating,genres:[...new Set([...r.tags,...i.genres])]});$("ef").innerHTML=formHtml();$("ef").scrollIntoView({block:"center",behavior:"smooth"})}
+    catch(x){$("alts").innerHTML=altHtml()}}});
+$("rvback").addEventListener("click",()=>enter(qi-1));$("rvexit").addEventListener("click",endReview);
+document.addEventListener("keydown",e=>{if($("rv").hidden||mode!=="check"||e.target.matches("input,textarea")||e.ctrlKey||e.metaKey)return;
+  const k=e.key.toLowerCase();if(k==="y"||k==="enter"){const b=$("yes")||$("keep");if(b){e.preventDefault();b.click()}}else if(k==="n"){const b=$("no");if(b)b.click()}});
+
+$("go").addEventListener("click",()=>{
+  const extra=$("strip").value.split(",").map(x=>x.trim()).filter(Boolean),tw=$("dotag").checked?$("tagw").value.split(",").map(x=>x.trim()).filter(Boolean):[];
+  const{books,skipped}=parse($("src").value,extra,tw),have=new Set(rows.map(r=>r.link));let dup=0,added=0;
+  for(const b of books){if(have.has(b.link)){dup++;continue}have.add(b.link);rows.push(toRow(b));added++}
+  $("src").value="";cands={};
+  const list=rows.map((r,i)=>i).filter(i=>!rows[i].ok&&rows[i].use);
+  show();$("status").innerHTML=`Added ${added} new books.${dup?` ${dup} were already in the list.`:""}${skipped.length?" Skipped (needs a name and a link together): "+esc(skipped.join("; ")):""}`;
+  if(!list.length){if(!added&&!rows.length)$("status").textContent="Nothing found. Paste messages that have a book name and a link.";else if(rows.length)schedule();return}
+  startReview(list)});
+$("again").addEventListener("click",()=>{const list=rows.map((r,i)=>i).filter(i=>rows[i].use);cands={};if(list.length)startReview(list)});
 </script>
 </body>
 </html>
