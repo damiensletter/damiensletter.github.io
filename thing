@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Link Matcher</title>
+    <!-- Tailwind CSS for clean, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font for modern legibility -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Smooth transitions for progress bar */
+        .progress-fill {
+            transition: width 0.3s ease-in-out;
+        }
+        /* Subtle fade-in animation for book card */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col items-center py-8 px-4 sm:px-6 lg:px-8">
+
+    <div class="w-full max-w-2xl space-y-6">
+        
+        <!-- Header -->
+        <header class="relative text-center space-y-1">
+            <h1 class="text-3xl font-bold tracking-tight text-slate-900">Book Link Matcher</h1>
+            <p class="text-sm text-slate-500">Paste your list of books, add a link for each, and copy the formatted result.</p>
+            
+            <!-- Settings Gear Button -->
+            <button 
+                id="settingsBtn" 
+                type="button"
+                aria-label="Open Settings"
+                class="absolute right-0 top-1 p-2.5 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:border-indigo-300 shadow-sm transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </button>
+        </header>
+
+        <!-- Settings Modal -->
+        <div id="settingsModal" class="fixed inset-0 z-50 hidden flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6 space-y-5 animate-fade-in">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <h2 class="text-lg font-bold text-slate-900">Settings</h2>
+                    <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Toggle: Press 'A' to Paste & Next -->
+                    <label class="flex items-center justify-between gap-4 cursor-pointer">
+                        <div class="space-y-0.5">
+                            <span class="block text-sm font-semibold text-slate-800">Press 'A' to Paste &amp; Next</span>
+                            <span class="block text-xs text-slate-500">Hit the <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded font-sans text-slate-600">A</kbd> key (outside text inputs) to grab your clipboard link and advance automatically.</span>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0">
+                            <input type="checkbox" id="toggleKeyAPaste" class="sr-only peer" />
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </div>
+                    </label>
+
+                    <!-- Toggle: Auto-copy book name -->
+                    <label class="flex items-center justify-between gap-4 cursor-pointer border-t border-slate-100 pt-4">
+                        <div class="space-y-0.5">
+                            <span class="block text-sm font-semibold text-slate-800">Auto-Copy Book Name</span>
+                            <span class="block text-xs text-slate-500">Automatically copy the current book title to your clipboard when it appears.</span>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0">
+                            <input type="checkbox" id="toggleAutoCopyName" checked class="sr-only peer" />
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="pt-2">
+                    <button id="doneSettingsBtn" type="button" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition-colors cursor-pointer text-sm">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Toast Notification (replaces alert) -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">Copied!</span>
+        </div>
+
+        <!-- 1. SETUP SCREEN -->
+        <main id="setupScreen" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5">
+            <div class="space-y-2">
+                <label for="bookListInput" class="block text-sm font-semibold text-slate-700">
+                    Paste your list of books (one per line)
+                </label>
+                <textarea 
+                    id="bookListInput" 
+                    rows="10" 
+                    class="w-full rounded-xl border border-slate-300 px-4 py-3 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 resize-y text-sm leading-relaxed"
+                    placeholder="Big Doc's Girl&#10;I'll Trade You an Elk&#10;The Shorn Lamb&#10;Papa Was a Preacher"></textarea>
+                <p id="setupError" class="text-xs text-rose-600 hidden font-medium">Please paste at least one book title to start.</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button 
+                    id="startBtn" 
+                    class="w-full sm:w-auto flex-1 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold py-3 px-6 rounded-xl shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2">
+                    <span>Start Matching</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                    </svg>
+                </button>
+                <button 
+                    id="loadSampleBtn" 
+                    class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium py-3 px-5 rounded-xl transition-colors cursor-pointer text-sm">
+                    Load Sample
+                </button>
+            </div>
+        </main>
+
+        <!-- 2. PROCESSING & OUTPUT SCREEN -->
+        <div id="workScreen" class="hidden space-y-6">
+            
+            <!-- Progress Card -->
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                    <div class="flex items-center gap-4">
+                        <span class="text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                            Done: <strong id="doneCount">0</strong>
+                        </span>
+                        <span class="text-amber-700 bg-amber-50 px-3 py-1 rounded-full">
+                            Remaining: <strong id="remainingCount">0</strong>
+                        </span>
+                    </div>
+                    <span class="text-slate-500">
+                        Total: <strong id="totalCount" class="text-slate-800">0</strong>
+                    </span>
+                </div>
+                <!-- Progress Bar -->
+                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                    <div id="progressBar" class="progress-fill bg-indigo-600 h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </section>
+
+            <!-- Active Book Card -->
+            <section id="activeBookCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6 animate-fade-in">
+                <div class="space-y-2 text-center sm:text-left">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Current Book</span>
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <h2 id="currentBookTitle" class="text-2xl sm:text-3xl font-bold text-slate-900 break-words leading-tight">
+                            Book Title
+                        </h2>
+                        <button 
+                            id="copyNameBtn" 
+                            type="button"
+                            class="shrink-0 self-center sm:self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs font-medium transition-colors cursor-pointer"
+                            title="Manually copy the current book name">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                            </svg>
+                            <span>Copy Name</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="linkInput" class="block text-sm font-semibold text-slate-700">
+                        Paste link
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input 
+                            type="url" 
+                            id="linkInput" 
+                            autocomplete="off"
+                            class="flex-1 rounded-xl border border-slate-300 px-4 py-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-base shadow-inner"
+                            placeholder="https://t.me/c/..." />
+                        <button 
+                            id="pasteLinkBtn" 
+                            type="button"
+                            class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3.5 px-5 rounded-xl shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <span>Paste Link</span>
+                        </button>
+                    </div>
+                    <p id="shortcutHint" class="text-xs text-slate-400">
+                        Tip: Click <strong class="text-slate-600">Paste Link</strong> or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to save and move to the next book.
+                    </p>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <button 
+                        id="backBtn" 
+                        class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                        </svg>
+                        Back
+                    </button>
+
+                    <div class="flex items-center gap-2">
+                        <button 
+                            id="skipBtn" 
+                            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition-colors cursor-pointer">
+                            Skip
+                        </button>
+                        <button 
+                            id="nextBtn" 
+                            class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-semibold text-sm shadow-sm transition-colors cursor-pointer flex items-center gap-1.5">
+                            <span>Next</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Completion Banner (Shown when all books are done) -->
+            <section id="completedBanner" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-3 animate-fade-in">
+                <div class="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-emerald-900">All Done!</h2>
+                <p class="text-sm text-emerald-700">You've gone through every book in your list. Review or copy your formatted list below.</p>
+                <div class="pt-1">
+                    <button 
+                        id="reviewBackBtn" 
+                        class="text-sm font-medium text-emerald-700 hover:text-emerald-900 underline cursor-pointer">
+                        Go back to edit the last book
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. LIVE PREVIEW / OUTPUT SECTION -->
+            <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <label for="outputArea" class="text-sm font-semibold text-slate-700">
+                        Live Formatted Output
+                    </label>
+                    <span id="copyStatus" class="text-xs font-semibold text-emerald-600 hidden">Copied!</span>
+                </div>
+
+                <textarea 
+                    id="outputArea" 
+                    readonly 
+                    rows="8" 
+                    class="w-full rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-slate-700 font-mono text-xs sm:text-sm leading-relaxed focus:outline-none resize-y"
+                    placeholder="Your formatted list will appear here as you add links..."></textarea>
+
+                <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                    <button 
+                        id="copyBtn" 
+                        class="flex-1 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-semibold py-3 px-6 rounded-xl shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>Copy List</span>
+                    </button>
+                    <button 
+                        id="startOverBtn" 
+                        class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-medium py-3 px-5 rounded-xl transition-colors cursor-pointer text-sm">
+                        Start Over
+                    </button>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <script>
+        // Application State
+        let books = [];          // Array of { title: string, link: string }
+        let currentIndex = 0;    // Current active book index
+        let keyAPasteEnabled = false;
+        let autoCopyNameEnabled = true;
+
+        // DOM Elements
+        const setupScreen = document.getElementById('setupScreen');
+        const workScreen = document.getElementById('workScreen');
+        const bookListInput = document.getElementById('bookListInput');
+        const setupError = document.getElementById('setupError');
+        const startBtn = document.getElementById('startBtn');
+        const loadSampleBtn = document.getElementById('loadSampleBtn');
+
+        // Settings DOM Elements
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+        const doneSettingsBtn = document.getElementById('doneSettingsBtn');
+        const toggleKeyAPaste = document.getElementById('toggleKeyAPaste');
+        const toggleAutoCopyName = document.getElementById('toggleAutoCopyName');
+        const shortcutHint = document.getElementById('shortcutHint');
+
+        const doneCountEl = document.getElementById('doneCount');
+        const remainingCountEl = document.getElementById('remainingCount');
+        const totalCountEl = document.getElementById('totalCount');
+        const progressBar = document.getElementById('progressBar');
+
+        const activeBookCard = document.getElementById('activeBookCard');
+        const completedBanner = document.getElementById('completedBanner');
+        const currentBookTitle = document.getElementById('currentBookTitle');
+        const copyNameBtn = document.getElementById('copyNameBtn');
+        const linkInput = document.getElementById('linkInput');
+        const pasteLinkBtn = document.getElementById('pasteLinkBtn');
+
+        const backBtn = document.getElementById('backBtn');
+        const skipBtn = document.getElementById('skipBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const reviewBackBtn = document.getElementById('reviewBackBtn');
+
+        const outputArea = document.getElementById('outputArea');
+        const copyBtn = document.getElementById('copyBtn');
+        const copyStatus = document.getElementById('copyStatus');
+        const startOverBtn = document.getElementById('startOverBtn');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+
+        // Helper: Show a brief toast message
+        function showToast(msg) {
+            toastMessage.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2200);
+        }
+
+        // Settings Modal Controls
+        function openSettings() {
+            settingsModal.classList.remove('hidden');
+        }
+        function closeSettings() {
+            settingsModal.classList.add('hidden');
+        }
+        settingsBtn.addEventListener('click', openSettings);
+        closeSettingsBtn.addEventListener('click', closeSettings);
+        doneSettingsBtn.addEventListener('click', closeSettings);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+
+        // Update Settings State
+        toggleKeyAPaste.addEventListener('change', (e) => {
+            keyAPasteEnabled = e.target.checked;
+            updateShortcutHint();
+            showToast(keyAPasteEnabled ? "Shortcut 'A' to Paste & Next enabled" : "Shortcut 'A' disabled");
+        });
+
+        toggleAutoCopyName.addEventListener('change', (e) => {
+            autoCopyNameEnabled = e.target.checked;
+            showToast(autoCopyNameEnabled ? "Auto-copy book name enabled" : "Auto-copy book name disabled");
+        });
+
+        function updateShortcutHint() {
+            if (keyAPasteEnabled) {
+                shortcutHint.innerHTML = `Tip: Press <kbd class="px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 rounded text-indigo-700 font-semibold font-sans">A</kbd> (outside text box) or click <strong class="text-slate-600">Paste Link</strong> to paste &amp; advance.`;
+            } else {
+                shortcutHint.innerHTML = `Tip: Click <strong class="text-slate-600">Paste Link</strong> or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to save and move to the next book.`;
+            }
+        }
+
+        // Paste Link from Clipboard & Advance
+        async function pasteLinkAndNext() {
+            if (currentIndex >= books.length) return;
+            try {
+                if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+                    showToast('Clipboard read not supported. Paste manually (Ctrl+V).');
+                    linkInput.focus();
+                    return;
+                }
+                const text = await navigator.clipboard.readText();
+                const cleaned = text.trim();
+                if (!cleaned) {
+                    showToast('Clipboard is empty.');
+                    return;
+                }
+                linkInput.value = cleaned;
+                books[currentIndex].link = cleaned;
+                showToast(`Pasted link for "${books[currentIndex].title}"`);
+                currentIndex++;
+                render();
+            } catch (err) {
+                showToast('Clipboard permission denied. Please allow access or paste manually.');
+                linkInput.focus();
+            }
+        }
+
+        pasteLinkBtn.addEventListener('click', pasteLinkAndNext);
+
+        // Global 'A' key listener for quick paste & next
+        document.addEventListener('keydown', (e) => {
+            if (!keyAPasteEnabled) return;
+            if (workScreen.classList.contains('hidden')) return;
+            if (!settingsModal.classList.contains('hidden')) return;
+            if (currentIndex >= books.length) return;
+
+            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+            if (activeTag === 'input' || activeTag === 'textarea') return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            if (e.key === 'a' || e.key === 'A') {
+                e.preventDefault();
+                pasteLinkAndNext();
+            }
+        });
+
+        // Helper: Copy a book name to clipboard (with fallback) and show toast
+        function copyBookName(name, isManual = false) {
+            if (!name) return;
+
+            const fallbackCopy = () => {
+                const tempInput = document.createElement('textarea');
+                tempInput.value = name;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                tempInput.setSelectionRange(0, 999999);
+                try {
+                    const ok = document.execCommand('copy');
+                    if (ok) {
+                        showToast(`Copied "${name}" to clipboard!`);
+                    } else if (isManual) {
+                        showToast('Could not copy automatically.');
+                    }
+                } catch (err) {
+                    if (isManual) {
+                        showToast('Could not copy automatically.');
+                    }
+                }
+                document.body.removeChild(tempInput);
+            };
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(name)
+                    .then(() => {
+                        showToast(`Copied "${name}" to clipboard!`);
+                    })
+                    .catch(() => {
+                        fallbackCopy();
+                    });
+            } else {
+                fallbackCopy();
+            }
+        }
+
+        // Manual Copy Name button click
+        copyNameBtn.addEventListener('click', () => {
+            if (currentIndex < books.length) {
+                copyBookName(books[currentIndex].title, true);
+                linkInput.focus();
+            }
+        });
+
+        // Load sample book list for quick testing
+        loadSampleBtn.addEventListener('click', () => {
+            bookListInput.value = [
+                "Mother to Son",
+                "Knowledge and Inventions",
+                "Mr. Fox is Again Victimized",
+                "The Cruel Cold",
+                "A Good Deed Daily"
+            ].join('\n');
+            setupError.classList.add('hidden');
+            bookListInput.focus();
+        });
+
+        // Start Processing
+        startBtn.addEventListener('click', () => {
+            const rawLines = bookListInput.value.split('\n');
+            const parsedBooks = rawLines
+                .map(line => line.trim())
+                .filter(line => line.length > 0)
+                .map(title => ({ title, link: '' }));
+
+            if (parsedBooks.length === 0) {
+                setupError.classList.remove('hidden');
+                bookListInput.focus();
+                return;
+            }
+
+            setupError.classList.add('hidden');
+            books = parsedBooks;
+            currentIndex = 0;
+
+            setupScreen.classList.add('hidden');
+            workScreen.classList.remove('hidden');
+
+            render();
+        });
+
+        // Save current input and advance
+        function saveAndNext(skip = false) {
+            if (currentIndex >= books.length) return;
+
+            if (skip) {
+                books[currentIndex].link = '';
+            } else {
+                books[currentIndex].link = linkInput.value.trim();
+            }
+
+            currentIndex++;
+            render();
+        }
+
+        // Go back to previous book
+        function goBack() {
+            if (currentIndex <= 0) return;
+            // Save what's currently typed if still on an active card
+            if (currentIndex < books.length) {
+                books[currentIndex].link = linkInput.value.trim();
+            }
+            currentIndex--;
+            render();
+        }
+
+        // Button & Keyboard Events
+        nextBtn.addEventListener('click', () => saveAndNext(false));
+        skipBtn.addEventListener('click', () => saveAndNext(true));
+        backBtn.addEventListener('click', goBack);
+        reviewBackBtn.addEventListener('click', goBack);
+
+        linkInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveAndNext(false);
+            }
+        });
+
+        // Update UI based on current state
+        function render() {
+            const total = books.length;
+            const done = Math.min(currentIndex, total);
+            const remaining = Math.max(total - done, 0);
+            const percent = total > 0 ? (done / total) * 100 : 0;
+
+            doneCountEl.textContent = done;
+            remainingCountEl.textContent = remaining;
+            totalCountEl.textContent = total;
+            progressBar.style.width = `${percent}%`;
+
+            // Show active book or completion banner
+            if (currentIndex < total) {
+                activeBookCard.classList.remove('hidden');
+                completedBanner.classList.add('hidden');
+
+                // Re-trigger subtle fade animation
+                activeBookCard.classList.remove('animate-fade-in');
+                void activeBookCard.offsetWidth; // trigger reflow
+                activeBookCard.classList.add('animate-fade-in');
+
+                const activeTitle = books[currentIndex].title;
+                currentBookTitle.textContent = activeTitle;
+                linkInput.value = books[currentIndex].link || '';
+                backBtn.disabled = currentIndex === 0;
+
+                // Automatically copy the displayed book name to the clipboard
+                if (autoCopyNameEnabled) {
+                    copyBookName(activeTitle, false);
+                }
+
+                // Focus input automatically only if 'A' shortcut mode is off (so 'A' works immediately)
+                if (!keyAPasteEnabled) {
+                    setTimeout(() => linkInput.focus(), 50);
+                } else {
+                    linkInput.blur();
+                }
+            } else {
+                activeBookCard.classList.add('hidden');
+                completedBanner.classList.remove('hidden');
+            }
+
+            updateOutput();
+        }
+
+        // Build formatted output string
+        function updateOutput() {
+            const lines = [];
+            // Show all processed books up to currentIndex (or all books with links)
+            for (let i = 0; i < books.length; i++) {
+                if (i < currentIndex || books[i].link) {
+                    const b = books[i];
+                    if (b.link) {
+                        lines.push(`${b.title}\n${b.link}`);
+                    } else {
+                        lines.push(`${b.title}`);
+                    }
+                }
+            }
+            outputArea.value = lines.join('\n\n');
+        }
+
+        // Copy List to Clipboard using safe execCommand fallback
+        copyBtn.addEventListener('click', () => {
+            if (!outputArea.value.trim()) {
+                showToast('Nothing to copy yet!');
+                return;
+            }
+
+            outputArea.select();
+            outputArea.setSelectionRange(0, 999999);
+
+            try {
+                document.execCommand('copy');
+                copyStatus.classList.remove('hidden');
+                showToast('Copied!');
+                setTimeout(() => {
+                    copyStatus.classList.add('hidden');
+                }, 2000);
+            } catch (err) {
+                showToast('Press Ctrl+C to copy');
+            }
+        });
+
+        // Reset app to setup screen
+        startOverBtn.addEventListener('click', () => {
+            books = [];
+            currentIndex = 0;
+            linkInput.value = '';
+            outputArea.value = '';
+            workScreen.classList.add('hidden');
+            setupScreen.classList.remove('hidden');
+            bookListInput.focus();
+        });
+    </script>
+</body>
+</html>
