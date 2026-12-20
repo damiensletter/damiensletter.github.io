@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book Code Maker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f3f0fa;--surface:#fff;--ink:#221b3a;--muted:#6a6188;--line:#d9d3ea;--accent:#4b3bb0;--on:#fff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#15122b;--surface:#1f1b3d;--ink:#efeaff;--muted:#a79fcb;--line:#352f5e;--accent:#e8a317;--on:#1b1400;color-scheme:dark}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 90px}
+h1{font-size:1.8rem;margin:10px 0 4px}h2{font-size:1.15rem;margin:30px 0 4px}.sub{color:var(--muted);margin:0 0 10px}
+label{display:block;font-weight:700;margin:12px 0 5px}.hint{font-weight:400;color:var(--muted);font-size:.88rem}
+input,textarea,button{font:inherit;color:inherit}
+.field{width:100%;padding:10px 11px;border:2px solid var(--line);border-radius:10px;background:var(--surface)}
+textarea.field{min-height:120px;resize:vertical;font-size:.92rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{margin:12px 8px 0 0;padding:10px 17px;border:0;border-radius:999px;background:var(--accent);color:var(--on);font:700 .92rem system-ui,sans-serif;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn:disabled{opacity:.5}
+.status{margin:12px 0 6px;color:var(--muted)}.err{color:#c0392b}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.out{min-height:110px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;border:2px dashed var(--accent)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;background:var(--line)}
+.pen{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:5px 9px;cursor:pointer}
+.pen[aria-expanded=true]{border-color:var(--accent)}
+.ed td{background:var(--surface);padding:12px}
+.eg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}.eg label{margin:6px 0 3px;font-size:.85rem}.eg .w{grid-column:1/-1}
+@media (max-width:600px){.eg{grid-template-columns:1fr}}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Book Code Maker</h1>
+  <p class="sub">Make, open and edit locked catalogs for the Story Time Library.</p>
+
+  <label for="inv">Chat invite link <span class="hint">(required: it locks and unlocks the catalog)</span></label>
+  <input id="inv" class="field" type="text" placeholder="https://t.me/+AbC123...">
+  <label for="cname">Chat name <span class="hint">(optional, shown on the catalog button and on each book)</span></label>
+  <input id="cname" class="field" type="text" placeholder="Story Chat">
+
+  <h2>1. Open an existing catalog <span class="hint">(optional)</span></h2>
+  <p class="sub">Paste the locked line from your library code to see and edit all its books.</p>
+  <textarea id="old" class="field" style="min-height:80px" placeholder="&quot;3fa9c2d41b7e.xxxx.xxxx.xxxx&quot;,"></textarea>
+  <button class="btn" id="load" type="button">Open catalog</button>
+
+  <h2>2. Add books <span class="hint">(optional)</span></h2>
+  <textarea id="src" class="field" placeholder="📖 The Little Fox and the Lantern&#10;https://t.me/yourchannel/101&#10;&#10;📚 Captain Pebble’s Big Voyage - https://t.me/yourchannel/102"></textarea>
+  <label for="strip">Extra words to remove from the start of names <span class="hint">(optional, comma separated)</span></label>
+  <input id="strip" class="field" type="text" value="Book:" placeholder="Book:">
+  <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Turn prefixes like “Short Story:” into tags</label>
+  <label for="tagw">Prefixes to turn into tags <span class="hint">(comma separated. The title keeps no prefix, and the prefix becomes a tag on the book. Anything not listed here, like “Book:”, is only removed by the box above.)</span></label>
+  <input id="tagw" class="field" type="text" value="Short Story, Novella, Poem, Fable, Fairy Tale">
+  <label style="font-weight:400"><input type="checkbox" id="dolook" checked> Look up details on Open Library</label>
+  <div class="row"><button class="btn" id="go" type="button">Add these books</button><button class="btn ghost" id="blank" type="button">+ Add one by hand</button><button class="btn ghost" id="stop" type="button" hidden>Stop</button></div>
+  <p class="status" id="status" role="status"></p>
+  <div class="bar" id="barWrap" hidden><i id="bar"></i></div>
+
+  <div id="books" hidden>
+    <h2>3. Your books</h2>
+    <p class="sub" id="sum"></p>
+    <input id="tq" class="field" type="search" placeholder="Search your books" aria-label="Search your books">
+    <div class="scroll"><table><thead><tr><th>Keep</th><th></th><th>Book</th><th>Edit</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="moreRow" hidden><button class="btn ghost" id="more" type="button">Show more</button></p>
+  </div>
+
+  <h2>4. Locked code</h2>
+  <p class="sub">Paste this line under <b>PASTE NEW CATALOGS BELOW THIS LINE</b> in the library. If it replaces a catalog you opened, delete that catalog’s old line.</p>
+  <textarea id="out" class="field out" readonly placeholder="Your locked line appears here."></textarea>
+  <button class="btn" id="copy" type="button">Copy code</button>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const URL_RE=/(https?:\/\/[^\s<>)\]]+|tg:\/\/[^\s<>)\]]+)/i;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const zip=async(u,z)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(z?new CompressionStream("gzip"):new DecompressionStream("gzip"))).arrayBuffer());
+const dk=async(k,salt)=>crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},await crypto.subtle.importKey("raw",enc.encode(k),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+const cid=async k=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("id:"+k))).slice(0,6)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function seal(k,o){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),body=await zip(enc.encode(JSON.stringify(o)),true),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await dk(k,salt),body));return[await cid(k),b64(salt),b64(iv),b64(ct)].join(".")}
+async function unseal(k,str){const[,s,i,c]=str.split(".");const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(i)},await dk(k,unb64(s)),unb64(c));return JSON.parse(dec.decode(await zip(new Uint8Array(pt),false)))}
+
+const keyOf=s=>{s=String(s||"").trim();const m=s.match(/(?:t\.me|telegram\.me|telegram\.dog)\/(?:joinchat\/|\+)([\w-]+)/i)||s.match(/invite=([\w-]+)/i)||s.match(/t\.me\/(\w{4,})/i);return m?m[1]:s.replace(/^\+/,"").replace(/[^\w-]/g,"")};
+
+function cleanName(raw,extra){
+  let s=raw.replace(/[\u200B-\u200F\uFE0E\uFE0F\u2060\uFEFF]/g,"").replace(/\s+/g," ").trim(),ch=true;
+  while(ch){const b=s;
+    s=s.replace(/^[^\p{L}\p{N}]+/u,"").trim();
+    for(const w of extra)if(w&&s.toLowerCase().startsWith(w.toLowerCase()))s=s.slice(w.length).trim();
+    s=s.replace(/[^\p{L}\p{N}!?.)"’'”]+$/u,"").trim();
+    ch=s!==b}
+  return s}
+function splitTag(name,tw,extra){const tags=[];
+  for(let go=tw&&tw.length;go;){go=false;for(const w of tw){
+    const m=name.match(new RegExp("^"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*[:：\\-–—|]\\s*(?=\\S)","i"));
+    if(m){tags.push(w);name=cleanName(name.slice(m[0].length),extra);go=true;break}}}
+  return{name,tags}}
+function parse(text,extra,tw){
+  const books=[],skipped=[];let pend="";
+  for(let line of text.split(/\r?\n/).map(l=>l.trim())){
+    if(!line)continue;
+    line=line.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+|tg:\/\/[^)]+)\)/g,"$1 $2");
+    const m=line.match(URL_RE);
+    if(!m){if(pend)skipped.push(pend);pend=line;continue}
+    let name=cleanName(line.slice(0,m.index)+" "+line.slice(m.index+m[0].length),extra);
+    if(!name&&pend)name=cleanName(pend,extra);
+    pend="";const st=splitTag(name,tw,extra);name=st.name;
+    if(name)books.push({name,tags:st.tags,link:m[1].replace(/[.,;]+$/,"")});else skipped.push(m[1]+" (no name found)")}
+  if(pend)skipped.push(pend+" (no link found)");
+  return{books,skipped}}
+
+/* ---------- Open Library ---------- */
+const OL="https://openlibrary.org";
+const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const BAD=/accessible book|protected daisy|large type|in library|lending library|overdrive|open library|nyt:|reading level|^fiction$|^juvenile fiction$|^(.{36,})$|[:\/]/i;
+const tc=s=>s.replace(/\b\p{L}/gu,c=>c.toUpperCase());
+function cleanDesc(d){if(!d)return"";if(typeof d==="object")d=d.value||"";
+  d=d.split(/\r?\n-{5,}/)[0].replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/\[\d+\]:\s*\S+/g,"").replace(/\s+/g," ").trim();
+  return d.length>700?d.slice(0,697).replace(/\s+\S*$/,"")+"...":d}
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+async function lookup(name){
+  const f="key,title,author_name,first_publish_year,subject,cover_i,number_of_pages_median,ratings_average";
+  const alt=name.replace(/[\(\[].*?[\)\]]/g,"").replace(/\bby\s.+$/i,"").replace(/\s+/g," ").trim(),w=alt.split(" "),qs=[name,alt];if(w.length>4)qs.push(w.slice(0,4).join(" "));
+  let docs=[];for(const q of[...new Set(qs)].filter(Boolean)){const s=await jget(`${OL}/search.json?q=${encodeURIComponent(q)}&limit=6&fields=${f}`);docs=s.docs||[];if(docs.length)break}
+  if(!docs.length)return null;
+  const n=norm(name),d=docs.find(x=>norm(x.title||"")===n)||docs.find(x=>x.cover_i)||docs[0];
+  const out={match:d.title+(d.author_name?" — "+d.author_name[0]:""),author:(d.author_name||[]).slice(0,2).join(", "),year:d.first_publish_year,
+    pages:d.number_of_pages_median,rating:d.ratings_average?Math.round(d.ratings_average*10)/10:undefined,
+    cover:d.cover_i?`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`:"",
+    genres:[...new Set((d.subject||[]).filter(x=>!BAD.test(x)).map(x=>tc(x.trim())))].slice(0,5),description:"",series:""};
+  try{const w=await jget(`${OL}${d.key}.json`);out.description=cleanDesc(w.description);
+    if(!out.genres.length)out.genres=(w.subjects||[]).filter(x=>!BAD.test(x)).slice(0,5).map(x=>tc(x.trim()))}catch(e){}
+  try{const e=await jget(`${OL}${d.key}/editions.json?limit=25`);
+    for(const x of e.entries||[])if(x.series&&x.series.length){out.series=String(x.series[0]).replace(/\s*[;,#]\s*\d+.*$/,"").trim();break}}catch(e){}
+  return out}
+
+/* ---------- the book list ---------- */
+let rows=[],editing=new Set(),lim=100,stopFlag=false,timer=0;
+const toRow=b=>({name:b.name||"",link:b.link||"",author:b.author||"",cover:b.cover||"",description:b.description||"",series:b.series||"",genres:b.genres||[],year:b.year,pages:b.pages,rating:b.rating,match:b.match||"",note:b.note||"",use:true});
+const img=r=>r.cover?`<img src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:"";
+const info=r=>`<b>${esc(r.name||"(no title)")}</b><br><span class="hint">${esc(r.author||r.note||"")}${r.match?" · matched: "+esc(r.match):""}${r.genres.length?"<br>Tags: "+esc(r.genres.join(", ")):""}</span>`;
+function rowHtml(i){const r=rows[i],ed=editing.has(i);
+  let h=`<tr data-r="${i}"><td><input type="checkbox" data-u="${i}" ${r.use?"checked":""} aria-label="Keep ${esc(r.name)}"></td><td>${img(r)}</td><td>${info(r)}</td><td><button class="pen" data-e="${i}" aria-expanded="${ed}" aria-label="Edit ${esc(r.name)}">✏️</button></td></tr>`;
+  if(ed){const f=(k,l,c="")=>`<div class="${c}"><label>${l}</label><input class="field" data-f="${k}" data-i="${i}" value="${esc(k==="genres"?r.genres.join(", "):r[k])}"></div>`;
+    h+=`<tr class="ed"><td colspan="4"><div class="eg">${f("name","Title")}${f("link","Telegram link")}${f("cover","Cover link (image URL)","w")}${f("author","Author")}${f("series","Series")}${f("genres","Genres (comma separated)","w")}<div class="w"><label>Description</label><textarea class="field" style="min-height:90px" data-f="description" data-i="${i}">${esc(r.description)}</textarea></div></div><button class="btn ghost" data-clear="${i}" type="button">Clear details</button><button class="btn" data-e="${i}" type="button">Done</button></td></tr>`}
+  return h}
+function show(){
+  const q=$("tq").value.trim().toLowerCase(),idx=rows.map((r,i)=>i).filter(i=>!q||(rows[i].name+" "+rows[i].author).toLowerCase().includes(q));
+  $("rows").innerHTML=idx.slice(0,lim).map(rowHtml).join("");$("moreRow").hidden=idx.length<=lim;$("books").hidden=!rows.length;sum()}
+const sum=()=>{$("sum").textContent=rows.filter(r=>r.use).length+" of "+rows.length+" books will be locked into the catalog."};
+function schedule(){clearTimeout(timer);$("out").value="Locking…";timer=setTimeout(finish,500)}
+async function finish(){
+  const key=keyOf($("inv").value);
+  if(!key){$("out").value="Enter the chat invite link first.";return}
+  const books=rows.filter(r=>r.use&&r.name.trim()&&r.link.trim()).map(r=>{const o={name:r.name.trim(),link:r.link.trim()};
+    for(const k of["author","cover","description","series"])if(r[k])o[k]=r[k];if(r.genres.length)o.genres=r.genres;
+    for(const k of["year","pages","rating"])if(r[k])o[k]=r[k];return o});
+  if(!books.length){$("out").value="No books selected yet.";return}
+  try{$("out").value='  "'+await seal(key,{name:$("cname").value.trim()||"Catalog",books})+'",'}
+  catch(e){$("out").value="Could not lock the catalog: "+e.message+". Open this file in a normal browser tab."}}
+
+$("rows").addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.u!=null){rows[t.dataset.u].use=t.checked;sum();schedule()}
+  else if(t.dataset.f){const i=t.dataset.i,tr=$("rows").querySelector(`tr[data-r="${i}"]`);
+    if(tr){const r=rows[i];tr.children[1].innerHTML=img(r);tr.children[2].innerHTML=info(r)}}});
+$("rows").addEventListener("input",e=>{const t=e.target;if(!t.dataset.f)return;const r=rows[t.dataset.i];
+  r[t.dataset.f]=t.dataset.f==="genres"?t.value.split(",").map(x=>x.trim()).filter(Boolean):t.value;schedule()});
+$("rows").addEventListener("click",e=>{
+  const p=e.target.closest("[data-e]");if(p){const i=+p.dataset.e;editing.has(i)?editing.delete(i):editing.add(i);show();return}
+  const c=e.target.closest("[data-clear]");if(c){const r=rows[c.dataset.clear];Object.assign(r,{author:"",cover:"",description:"",series:"",genres:[],year:undefined,pages:undefined,rating:undefined,match:""});show();schedule()}});
+$("tq").addEventListener("input",()=>{lim=100;show()});$("more").addEventListener("click",()=>{lim+=100;show()});
+for(const id of["inv","cname"])$(id).addEventListener("input",schedule);
+
+$("load").addEventListener("click",async()=>{
+  const key=keyOf($("inv").value),m=$("old").value.match(/[0-9a-f]{12}\.[\w+\/=]+\.[\w+\/=]+\.[\w+\/=]+/);
+  if(!key){$("status").innerHTML='<span class="err">Enter the chat invite link first.</span>';return}
+  if(!m){$("status").innerHTML='<span class="err">Paste the locked line from your library code first.</span>';return}
+  $("status").textContent="Opening…";
+  try{const c=await unseal(key,m[0]);rows=c.books.map(toRow);editing.clear();lim=100;if(!$("cname").value.trim())$("cname").value=c.name;
+    show();schedule();$("status").textContent="Opened “"+c.name+"” with "+rows.length+" books. Tap the pencil to edit any book."}
+  catch(e){$("status").innerHTML='<span class="err">That code does not open with this invite link.</span>'}});
+
+$("blank").addEventListener("click",()=>{rows.push(toRow({note:"New book"}));editing.add(rows.length-1);lim=Math.max(lim,rows.length);$("tq").value="";show();schedule();
+  const t=$("rows").querySelector(".ed");if(t)t.scrollIntoView({block:"center",behavior:"smooth"})});
+
+$("go").addEventListener("click",async()=>{
+  const extra=$("strip").value.split(",").map(x=>x.trim()).filter(Boolean),tw=$("dotag").checked?$("tagw").value.split(",").map(x=>x.trim()).filter(Boolean):[],{books,skipped}=parse($("src").value,extra,tw);
+  const have=new Set(rows.map(r=>r.link)),list=[];let dup=0;
+  for(const b of books){if(have.has(b.link)){dup++;continue}have.add(b.link);list.push(b)}
+  if(!list.length){$("status").textContent=books.length?"Those books are already in your list.":"Nothing found. Paste messages that have a book name and a link.";return}
+  stopFlag=false;let failed=false,found=0;const look=$("dolook").checked;
+  $("barWrap").hidden=false;$("stop").hidden=false;$("go").disabled=true;
+  for(let i=0;i<list.length;i++){
+    let meta=null,err="";
+    if(look&&!stopFlag&&!failed){
+      $("status").textContent=`Looking up ${i+1} of ${list.length}: ${list[i].name}`;$("bar").style.width=(i/list.length*100)+"%";
+      try{meta=await lookup(list[i].name);if(meta)found++}catch(e){err="Lookup failed: "+e.message;if(e instanceof TypeError)failed=true}
+      await sleep(300)}
+    rows.push(toRow({...list[i],...(meta||{}),genres:[...new Set([...(list[i].tags||[]),...((meta&&meta.genres)||[])])],note:meta?"":err||(look?"Not found on Open Library":"")}));
+    if(i%5===4)show()}
+  $("bar").style.width="100%";$("stop").hidden=true;$("go").disabled=false;$("src").value="";lim=Math.max(lim,rows.length>300?lim:rows.length);show();schedule();
+  $("status").innerHTML=(failed?'<span class="err">Couldn’t reach Open Library, so books were added with just a name and link. Open this file in a normal browser tab and check your internet.</span> ':"")+
+    `Added ${list.length} books${look&&!failed?` (${found} matched on Open Library)`:""}.${stopFlag?" Lookup was stopped early.":""}${dup?` ${dup} already in the list.`:""}${skipped.length?" Skipped (needs a name and a link together): "+esc(skipped.join("; ")):""}`});
+$("stop").addEventListener("click",()=>{stopFlag=true});
+$("copy").addEventListener("click",async()=>{const t=$("out");
+  try{await navigator.clipboard.writeText(t.value);$("copy").textContent="Copied"}catch(e){t.select();document.execCommand("copy");$("copy").textContent="Copied"}
+  setTimeout(()=>$("copy").textContent="Copy code",2500)});
+</script>
+</body>
+</html>
