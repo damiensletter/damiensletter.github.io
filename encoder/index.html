@@ -65,8 +65,8 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
 
   <h2>2. Add books <span class="hint">(optional)</span></h2>
   <textarea id="src" class="field" placeholder="📖 The Little Fox and the Lantern&#10;https://t.me/yourchannel/101&#10;&#10;📚 Captain Pebble’s Big Voyage - https://t.me/yourchannel/102"></textarea>
-  <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Turn labels at the start of a name into tags <span class="hint">(“Short Story: The Lottery” becomes the title “The Lottery” with the tag “Short Story”)</span></label>
-  <label for="ignore">Labels to just remove, with no tag <span class="hint">(comma separated. These are taken off the front and forgotten, like “Book: The Little Fox”.)</span></label>
+  <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Add a tag for the label at the start of a name <span class="hint">(“Poem: The Raven” keeps its title and also gets the tag “Poem”)</span></label>
+  <label for="ignore">Labels to remove completely <span class="hint">(comma separated. These are taken off the title and forgotten, with no tag, like “Book: The Little Fox”.)</span></label>
   <input id="ignore" class="field" type="text" value="Book, Books">
   <label style="font-weight:400"><input type="checkbox" id="dolook" checked> Look each book up on Open Library</label>
   <label style="font-weight:400"><input type="checkbox" id="autotg" checked> Open each book in Telegram automatically while I check it</label>
@@ -127,13 +127,12 @@ function cleanName(raw,extra){
     s=s.replace(/[^\p{L}\p{N}!?.)"’'”]+$/u,"").trim();
     ch=s!==b}
   return s}
-function splitTag(name,ig,auto){const tags=[];
-  for(let n=0;n<3;n++){
-    const m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*(\S[\s\S]*)$/);if(!m)break;
-    const label=m[1].trim(),words=label.split(/\s+/);
-    if(ig.includes(label.toLowerCase())){name=cleanName(m[2],[]);continue}
-    if(auto&&words.length<=3&&!/\d/.test(label)&&!/^(the|a|an)\s/i.test(label)){tags.push(tc(label.toLowerCase()));name=cleanName(m[2],[]);continue}
-    break}
+function splitTag(name,ig,auto){
+  for(let n=0;n<3;n++){const m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*(\S[\s\S]*)$/);
+    if(m&&ig.includes(m[1].trim().toLowerCase()))name=cleanName(m[2],[]);else break}
+  const tags=[],m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*\S/);
+  if(auto&&m){const label=m[1].trim(),words=label.split(/\s+/);
+    if(words.length<=3&&!/\d/.test(label)&&!/^(the|a|an)\s/i.test(label))tags.push(tc(label.toLowerCase()))}
   return{name,tags}}
 function parse(text,ig,auto){
   const books=[],skipped=[];let pend="";
@@ -160,7 +159,7 @@ function cleanDesc(d){if(!d)return"";if(typeof d==="object")d=d.value||"";
 async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 async function searchDocs(name){
   const f="key,title,author_name,first_publish_year,subject,cover_i,number_of_pages_median,ratings_average";
-  const alt=name.replace(/[\(\[].*?[\)\]]/g,"").replace(/\bby\s.+$/i,"").replace(/\s+/g," ").trim(),w=alt.split(" "),qs=[name,alt];if(w.length>4)qs.push(w.slice(0,4).join(" "));
+  const alt=name.replace(/[\(\[].*?[\)\]]/g,"").replace(/\bby\s.+$/i,"").replace(/\s+/g," ").trim(),w=alt.split(" "),nl=name.replace(/^[^:：]{2,28}[:：]\s*(?=\S)/,"").trim(),qs=[nl,name,alt];if(w.length>4)qs.push(w.slice(0,4).join(" "));
   for(const q of[...new Set(qs)].filter(Boolean)){const s=await jget(`${OL}/search.json?q=${encodeURIComponent(q)}&limit=8&fields=${f}`);if((s.docs||[]).length)return s.docs}
   return[]}
 const bestDoc=(docs,name)=>{const n=norm(name);return docs.find(x=>norm(x.title||"")===n)||docs.find(x=>x.cover_i)||docs[0]};
