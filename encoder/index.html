@@ -58,6 +58,19 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
   <label for="cname">Chat name <span class="hint">(optional, shown on the catalog button and on each book)</span></label>
   <input id="cname" class="field" type="text" placeholder="Story Chat">
 
+  <label for="lcode">Link code <span class="hint">(for a one-tap join link. Keep this link to reuse it later: paste it back here.)</span></label>
+  <input id="lcode" class="field" type="text" autocomplete="off" placeholder="Tap Random generate">
+  <button class="btn ghost" id="lrand" type="button">Random generate</button>
+  <p class="status" id="lstat" role="status"></p>
+  <div id="lbox" hidden>
+    <label for="lline">Paste this short line into id.html</label>
+    <textarea id="lline" class="field" style="min-height:70px" readonly></textarea>
+    <button class="btn" id="lcopy" type="button">Copy line</button>
+    <label for="lurl">Link to send your readers</label>
+    <input id="lurl" class="field" type="text" readonly>
+    <button class="btn" id="ucopy" type="button">Copy link</button>
+  </div>
+
   <h2>1. Open an existing catalog <span class="hint">(optional)</span></h2>
   <p class="sub">Paste the locked line from your library code to see and edit all its books.</p>
   <textarea id="old" class="field" style="min-height:80px" placeholder="&quot;3fa9c2d41b7e.xxxx.xxxx.xxxx.2&quot;,"></textarea>
@@ -302,6 +315,31 @@ $("go").addEventListener("click",()=>{
   if(!list.length){if(!added&&!rows.length)$("status").textContent="Nothing found. Paste messages that have a book name and a link.";else if(rows.length)schedule();return}
   startReview(list)});
 $("again").addEventListener("click",()=>{const list=rows.map((r,i)=>i).filter(i=>rows[i].use);cands={};if(list.length)startReview(list)});
+
+/* one-tap join links (id.html) */
+const SITE="https://damiensletter.github.io/storychats/";
+const lb64=a=>btoa(String.fromCharCode(...new Uint8Array(a)));
+const lsha=t=>crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));
+const codeOf=v=>{v=v.trim();const m=v.match(/[?&]id=([\w-]+)/);return m?m[1]:v};
+let lseq=0;
+async function linkLine(){
+  const n=++lseq,code=codeOf($("lcode").value),k=keyOf($("inv").value),p=$("pin").value.trim();
+  $("lbox").hidden=true;$("lstat").textContent="";
+  if(!code)return;
+  if(!/^[\w-]{12,64}$/.test(code)){$("lstat").textContent="The link code needs 12 or more letters and numbers. Random generate makes a good one.";return}
+  if(!k||!pinOk()){$("lstat").textContent="Fill in the chat invite link and PIN above to make the line.";return}
+  const hash=[...new Uint8Array(await lsha("link-id:"+code))].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join("");
+  const key=await crypto.subtle.importKey("raw",await lsha("link-key:"+code),"AES-GCM",false,["encrypt"]);
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify({k,p})));
+  if(n!==lseq)return;
+  $("lline").value='  "'+hash+"."+lb64(iv)+"."+lb64(ct)+'",';
+  $("lurl").value=SITE+"id.html?id="+code;$("lbox").hidden=false}
+$("lrand").addEventListener("click",()=>{if($("lcode").value&&!$("lrand").dataset.sure){$("lrand").dataset.sure=1;$("lrand").textContent="Tap again to replace this code";return}
+  const A="abcdefghijklmnopqrstuvwxyz0123456789";$("lcode").value=[...crypto.getRandomValues(new Uint8Array(20))].map(x=>A[x%36]).join("");
+  delete $("lrand").dataset.sure;$("lrand").textContent="Random generate";linkLine()});
+for(const id of["lcode","inv","pin"])$(id).addEventListener("input",linkLine);
+copyFrom($("lcopy"),$("lline"),"Copy line");copyFrom($("ucopy"),$("lurl"),"Copy link");
 </script>
 </body>
 </html>
