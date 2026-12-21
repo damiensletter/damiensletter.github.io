@@ -78,11 +78,35 @@
                     <!-- Toggle: Auto-copy book name -->
                     <label class="flex items-center justify-between gap-4 cursor-pointer border-t border-slate-100 pt-4">
                         <div class="space-y-0.5">
-                            <span class="block text-sm font-semibold text-slate-800">Auto-Copy Book Name</span>
+                            <span class="block text-sm font-semibold text-slate-800">Auto-Copy Book Name (List Mode)</span>
                             <span class="block text-xs text-slate-500">Automatically copy the current book title to your clipboard when it appears.</span>
                         </div>
                         <div class="relative inline-flex items-center shrink-0">
                             <input type="checkbox" id="toggleAutoCopyName" checked class="sr-only peer" />
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </div>
+                    </label>
+
+                    <!-- Toggle: Auto-Advance on Paste (Ctrl+V / Cmd+V) -->
+                    <label class="flex items-center justify-between gap-4 cursor-pointer border-t border-slate-100 pt-4">
+                        <div class="space-y-0.5">
+                            <span class="block text-sm font-semibold text-slate-800">Auto-Advance on Paste (Ctrl+V / Cmd+V)</span>
+                            <span class="block text-xs text-slate-500">Instantly save and move to the next book when you paste into the link box (avoids permission popups).</span>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0">
+                            <input type="checkbox" id="toggleAutoAdvancePaste" checked class="sr-only peer" />
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </div>
+                    </label>
+
+                    <!-- Toggle: Manual Title Entry Mode -->
+                    <label class="flex items-center justify-between gap-4 cursor-pointer border-t border-slate-100 pt-4">
+                        <div class="space-y-0.5">
+                            <span class="block text-sm font-semibold text-slate-800">Manual Title Entry Mode</span>
+                            <span class="block text-xs text-slate-500">Start blank and type each title one by one before pasting its link.</span>
+                        </div>
+                        <div class="relative inline-flex items-center shrink-0">
+                            <input type="checkbox" id="toggleManualModeSettings" class="sr-only peer" />
                             <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
                         </div>
                     </label>
@@ -106,7 +130,19 @@
 
         <!-- 1. SETUP SCREEN -->
         <main id="setupScreen" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5">
-            <div class="space-y-2">
+            <!-- Manual Title Entry Toggle -->
+            <label class="flex items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:border-indigo-300 transition-colors">
+                <div class="space-y-0.5">
+                    <span class="block text-sm font-semibold text-slate-800">Enter titles manually (blank start)</span>
+                    <span class="block text-xs text-slate-500">Skip pasting a list and type each book title one by one as you go.</span>
+                </div>
+                <div class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="toggleManualModeSetup" class="sr-only peer" />
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                </div>
+            </label>
+
+            <div id="setupListWrapper" class="space-y-2 transition-opacity duration-200">
                 <label for="bookListInput" class="block text-sm font-semibold text-slate-700">
                     Paste your list of books (one per line)
                 </label>
@@ -117,6 +153,9 @@
                     placeholder="Big Doc's Girl&#10;I'll Trade You an Elk&#10;The Shorn Lamb&#10;Papa Was a Preacher"></textarea>
                 <p id="setupError" class="text-xs text-rose-600 hidden font-medium">Please paste at least one book title to start.</p>
             </div>
+            <p id="manualModeNote" class="hidden text-sm text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-3 font-medium">
+                You will type each title manually one by one. Click Start to begin.
+            </p>
 
             <div class="flex flex-col sm:flex-row gap-3 pt-2">
                 <button 
@@ -140,7 +179,7 @@
             
             <!-- Progress Card -->
             <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
+                <div id="listProgressStats" class="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
                     <div class="flex items-center gap-4">
                         <span class="text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
                             Done: <strong id="doneCount">0</strong>
@@ -153,15 +192,24 @@
                         Total: <strong id="totalCount" class="text-slate-800">0</strong>
                     </span>
                 </div>
-                <!-- Progress Bar -->
-                <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                <div id="manualProgressStats" class="hidden flex items-center justify-between text-sm font-medium">
+                    <span class="text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                        Entries completed: <strong id="manualDoneCount">0</strong>
+                    </span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">
+                        Manual Mode
+                    </span>
+                </div>
+                <!-- Progress Bar (List Mode only) -->
+                <div id="progressBarTrack" class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
                     <div id="progressBar" class="progress-fill bg-indigo-600 h-2.5 rounded-full" style="width: 0%"></div>
                 </div>
             </section>
 
             <!-- Active Book Card -->
             <section id="activeBookCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6 animate-fade-in">
-                <div class="space-y-2 text-center sm:text-left">
+                <!-- LIST MODE: Title Display -->
+                <div id="listTitleDisplay" class="space-y-2 text-center sm:text-left">
                     <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Current Book</span>
                     <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <h2 id="currentBookTitle" class="text-2xl sm:text-3xl font-bold text-slate-900 break-words leading-tight">
@@ -180,7 +228,40 @@
                     </div>
                 </div>
 
-                <div class="space-y-2">
+                <!-- MANUAL MODE: Step 1 (Title Input) -->
+                <div id="manualTitleStep" class="hidden space-y-2">
+                    <label for="manualTitleInput" class="block text-sm font-semibold text-slate-700">
+                        Step 1: Book Title
+                    </label>
+                    <input 
+                        type="text" 
+                        id="manualTitleInput" 
+                        autocomplete="off"
+                        class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-base shadow-inner"
+                        placeholder="Type book title and press Enter" />
+                    <p class="text-xs text-slate-400">
+                        Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to lock in the title and move to the link box.
+                    </p>
+                </div>
+
+                <!-- MANUAL MODE: Locked Title Header (shown in Step 2) -->
+                <div id="manualLockedTitleBox" class="hidden space-y-1.5 bg-indigo-50 border border-indigo-100 rounded-xl p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="space-y-0.5 min-w-0">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Step 2: Add Link for</span>
+                            <h2 id="manualLockedTitleText" class="text-xl sm:text-2xl font-bold text-slate-900 break-words leading-tight"></h2>
+                        </div>
+                        <button 
+                            id="changeTitleBtn" 
+                            type="button"
+                            class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-indigo-200 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors cursor-pointer">
+                            Change Title
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Link Input Section -->
+                <div id="linkInputSection" class="space-y-2">
                     <label for="linkInput" class="block text-sm font-semibold text-slate-700">
                         Paste link
                     </label>
@@ -281,7 +362,7 @@
                     <button 
                         id="startOverBtn" 
                         class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 font-medium py-3 px-5 rounded-xl transition-colors cursor-pointer text-sm">
-                        Start Over
+                        Clear / Start Over
                     </button>
                 </div>
             </section>
@@ -291,15 +372,21 @@
 
     <script>
         // Application State
-        let books = [];          // Array of { title: string, link: string }
-        let currentIndex = 0;    // Current active book index
+        let books = [];               // Array of { title: string, link: string }
+        let currentIndex = 0;         // Current active book index (List Mode)
         let keyAPasteEnabled = false;
         let autoCopyNameEnabled = true;
+        let autoAdvancePasteEnabled = true;
+        let manualModeEnabled = false;
+        let manualStep = 'title';     // 'title' or 'link'
+        let pendingManualTitle = '';  // Locked title while waiting for link in Manual Mode
 
         // DOM Elements
         const setupScreen = document.getElementById('setupScreen');
         const workScreen = document.getElementById('workScreen');
         const bookListInput = document.getElementById('bookListInput');
+        const setupListWrapper = document.getElementById('setupListWrapper');
+        const manualModeNote = document.getElementById('manualModeNote');
         const setupError = document.getElementById('setupError');
         const startBtn = document.getElementById('startBtn');
         const loadSampleBtn = document.getElementById('loadSampleBtn');
@@ -311,17 +398,33 @@
         const doneSettingsBtn = document.getElementById('doneSettingsBtn');
         const toggleKeyAPaste = document.getElementById('toggleKeyAPaste');
         const toggleAutoCopyName = document.getElementById('toggleAutoCopyName');
+        const toggleAutoAdvancePaste = document.getElementById('toggleAutoAdvancePaste');
+        const toggleManualModeSettings = document.getElementById('toggleManualModeSettings');
+        const toggleManualModeSetup = document.getElementById('toggleManualModeSetup');
         const shortcutHint = document.getElementById('shortcutHint');
 
+        const listProgressStats = document.getElementById('listProgressStats');
+        const manualProgressStats = document.getElementById('manualProgressStats');
+        const progressBarTrack = document.getElementById('progressBarTrack');
         const doneCountEl = document.getElementById('doneCount');
+        const manualDoneCountEl = document.getElementById('manualDoneCount');
         const remainingCountEl = document.getElementById('remainingCount');
         const totalCountEl = document.getElementById('totalCount');
         const progressBar = document.getElementById('progressBar');
 
         const activeBookCard = document.getElementById('activeBookCard');
         const completedBanner = document.getElementById('completedBanner');
+        const listTitleDisplay = document.getElementById('listTitleDisplay');
         const currentBookTitle = document.getElementById('currentBookTitle');
         const copyNameBtn = document.getElementById('copyNameBtn');
+
+        const manualTitleStep = document.getElementById('manualTitleStep');
+        const manualTitleInput = document.getElementById('manualTitleInput');
+        const manualLockedTitleBox = document.getElementById('manualLockedTitleBox');
+        const manualLockedTitleText = document.getElementById('manualLockedTitleText');
+        const changeTitleBtn = document.getElementById('changeTitleBtn');
+        const linkInputSection = document.getElementById('linkInputSection');
+
         const linkInput = document.getElementById('linkInput');
         const pasteLinkBtn = document.getElementById('pasteLinkBtn');
 
@@ -360,6 +463,39 @@
             if (e.target === settingsModal) closeSettings();
         });
 
+        // Sync Manual Mode Toggle between Setup screen and Settings modal
+        function setManualMode(enabled) {
+            manualModeEnabled = enabled;
+            toggleManualModeSetup.checked = enabled;
+            toggleManualModeSettings.checked = enabled;
+
+            if (enabled) {
+                setupListWrapper.classList.add('opacity-40', 'pointer-events-none');
+                manualModeNote.classList.remove('hidden');
+                setupError.classList.add('hidden');
+                loadSampleBtn.classList.add('hidden');
+            } else {
+                setupListWrapper.classList.remove('opacity-40', 'pointer-events-none');
+                manualModeNote.classList.add('hidden');
+                loadSampleBtn.classList.remove('hidden');
+            }
+
+            // If currently on work screen, re-render to reflect mode change
+            if (!workScreen.classList.contains('hidden')) {
+                if (enabled) {
+                    manualStep = 'title';
+                    pendingManualTitle = '';
+                }
+                render();
+            }
+        }
+
+        toggleManualModeSetup.addEventListener('change', (e) => setManualMode(e.target.checked));
+        toggleManualModeSettings.addEventListener('change', (e) => {
+            setManualMode(e.target.checked);
+            showToast(e.target.checked ? "Manual Title Entry Mode enabled" : "List Mode enabled");
+        });
+
         // Update Settings State
         toggleKeyAPaste.addEventListener('change', (e) => {
             keyAPasteEnabled = e.target.checked;
@@ -372,17 +508,59 @@
             showToast(autoCopyNameEnabled ? "Auto-copy book name enabled" : "Auto-copy book name disabled");
         });
 
+        toggleAutoAdvancePaste.addEventListener('change', (e) => {
+            autoAdvancePasteEnabled = e.target.checked;
+            updateShortcutHint();
+            showToast(autoAdvancePasteEnabled ? "Auto-advance on paste enabled" : "Auto-advance on paste disabled");
+        });
+
         function updateShortcutHint() {
             if (keyAPasteEnabled) {
                 shortcutHint.innerHTML = `Tip: Press <kbd class="px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 rounded text-indigo-700 font-semibold font-sans">A</kbd> (outside text box) or click <strong class="text-slate-600">Paste Link</strong> to paste &amp; advance.`;
+            } else if (autoAdvancePasteEnabled) {
+                shortcutHint.innerHTML = `Tip: Press <kbd class="px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-700 font-semibold font-sans">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-700 font-semibold font-sans">Cmd+V</kbd> inside the box to auto-save &amp; advance with zero popups.`;
             } else {
                 shortcutHint.innerHTML = `Tip: Click <strong class="text-slate-600">Paste Link</strong> or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to save and move to the next book.`;
             }
         }
 
+        // Initialize shortcut hint text on load
+        updateShortcutHint();
+
+        // Save a completed manual entry (or advance list mode) with a link value
+        function commitLinkAndAdvance(linkVal) {
+            if (manualModeEnabled) {
+                if (manualStep === 'title') {
+                    // If user hasn't locked in a title yet, ignore
+                    return;
+                }
+                const titleToSave = pendingManualTitle.trim();
+                if (!titleToSave) return;
+                books.push({ title: titleToSave, link: linkVal });
+                showToast(`Saved "${titleToSave}"`);
+                pendingManualTitle = '';
+                manualTitleInput.value = '';
+                linkInput.value = '';
+                manualStep = 'title';
+                render();
+            } else {
+                if (currentIndex >= books.length) return;
+                books[currentIndex].link = linkVal;
+                showToast(`Saved "${books[currentIndex].title}"`);
+                currentIndex++;
+                render();
+            }
+        }
+
         // Paste Link from Clipboard & Advance
         async function pasteLinkAndNext() {
-            if (currentIndex >= books.length) return;
+            if (manualModeEnabled && manualStep === 'title') {
+                manualTitleInput.focus();
+                showToast('Enter a book title first!');
+                return;
+            }
+            if (!manualModeEnabled && currentIndex >= books.length) return;
+
             try {
                 if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
                     showToast('Clipboard read not supported. Paste manually (Ctrl+V).');
@@ -396,24 +574,33 @@
                     return;
                 }
                 linkInput.value = cleaned;
-                books[currentIndex].link = cleaned;
-                showToast(`Pasted link for "${books[currentIndex].title}"`);
-                currentIndex++;
-                render();
+                commitLinkAndAdvance(cleaned);
             } catch (err) {
-                showToast('Clipboard permission denied. Please allow access or paste manually.');
+                showToast('Clipboard permission denied. Use Ctrl+V inside the box instead.');
                 linkInput.focus();
             }
         }
 
         pasteLinkBtn.addEventListener('click', pasteLinkAndNext);
 
+        // Auto-Advance on Ctrl+V / Cmd+V inside the link box (zero browser permission popups!)
+        linkInput.addEventListener('paste', () => {
+            if (!autoAdvancePasteEnabled) return;
+            setTimeout(() => {
+                const pasted = linkInput.value.trim();
+                if (pasted) {
+                    commitLinkAndAdvance(pasted);
+                }
+            }, 30);
+        });
+
         // Global 'A' key listener for quick paste & next
         document.addEventListener('keydown', (e) => {
             if (!keyAPasteEnabled) return;
             if (workScreen.classList.contains('hidden')) return;
             if (!settingsModal.classList.contains('hidden')) return;
-            if (currentIndex >= books.length) return;
+            if (!manualModeEnabled && currentIndex >= books.length) return;
+            if (manualModeEnabled && manualStep === 'title') return;
 
             const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
             if (activeTag === 'input' || activeTag === 'textarea') return;
@@ -488,6 +675,20 @@
 
         // Start Processing
         startBtn.addEventListener('click', () => {
+            if (manualModeEnabled) {
+                books = [];
+                currentIndex = 0;
+                manualStep = 'title';
+                pendingManualTitle = '';
+                manualTitleInput.value = '';
+                linkInput.value = '';
+
+                setupScreen.classList.add('hidden');
+                workScreen.classList.remove('hidden');
+                render();
+                return;
+            }
+
             const rawLines = bookListInput.value.split('\n');
             const parsedBooks = rawLines
                 .map(line => line.trim())
@@ -510,8 +711,44 @@
             render();
         });
 
+        // Manual Mode: Lock in title and advance to Link input
+        function lockManualTitle() {
+            const val = manualTitleInput.value.trim();
+            if (!val) {
+                showToast('Please type a book title first.');
+                manualTitleInput.focus();
+                return;
+            }
+            pendingManualTitle = val;
+            manualStep = 'link';
+            linkInput.value = '';
+            render();
+        }
+
+        manualTitleInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                lockManualTitle();
+            }
+        });
+
+        changeTitleBtn.addEventListener('click', () => {
+            manualStep = 'title';
+            manualTitleInput.value = pendingManualTitle;
+            render();
+        });
+
         // Save current input and advance
         function saveAndNext(skip = false) {
+            if (manualModeEnabled) {
+                if (manualStep === 'title') {
+                    lockManualTitle();
+                    return;
+                }
+                commitLinkAndAdvance(skip ? '' : linkInput.value.trim());
+                return;
+            }
+
             if (currentIndex >= books.length) return;
 
             if (skip) {
@@ -524,8 +761,24 @@
             render();
         }
 
-        // Go back to previous book
+        // Go back to previous book (or change title in Manual Mode)
         function goBack() {
+            if (manualModeEnabled) {
+                if (manualStep === 'link') {
+                    manualStep = 'title';
+                    manualTitleInput.value = pendingManualTitle;
+                    render();
+                } else if (books.length > 0) {
+                    const last = books.pop();
+                    pendingManualTitle = last.title;
+                    manualTitleInput.value = last.title;
+                    linkInput.value = last.link || '';
+                    manualStep = 'link';
+                    render();
+                }
+                return;
+            }
+
             if (currentIndex <= 0) return;
             // Save what's currently typed if still on an active card
             if (currentIndex < books.length) {
@@ -550,6 +803,55 @@
 
         // Update UI based on current state
         function render() {
+            if (manualModeEnabled) {
+                // Manual Title Entry Mode UI
+                listProgressStats.classList.add('hidden');
+                progressBarTrack.classList.add('hidden');
+                manualProgressStats.classList.remove('hidden');
+                manualDoneCountEl.textContent = books.length;
+
+                activeBookCard.classList.remove('hidden');
+                completedBanner.classList.add('hidden');
+                listTitleDisplay.classList.add('hidden');
+
+                if (manualStep === 'title') {
+                    manualTitleStep.classList.remove('hidden');
+                    manualLockedTitleBox.classList.add('hidden');
+                    linkInputSection.classList.add('hidden');
+                    skipBtn.classList.add('hidden');
+                    backBtn.disabled = books.length === 0;
+                    nextBtn.querySelector('span').textContent = 'Lock Title';
+                    setTimeout(() => manualTitleInput.focus(), 40);
+                } else {
+                    manualTitleStep.classList.add('hidden');
+                    manualLockedTitleBox.classList.remove('hidden');
+                    manualLockedTitleText.textContent = pendingManualTitle;
+                    linkInputSection.classList.remove('hidden');
+                    skipBtn.classList.remove('hidden');
+                    backBtn.disabled = false;
+                    nextBtn.querySelector('span').textContent = 'Save & Next';
+                    if (!keyAPasteEnabled) {
+                        setTimeout(() => linkInput.focus(), 40);
+                    } else {
+                        linkInput.blur();
+                    }
+                }
+
+                updateOutput();
+                return;
+            }
+
+            // Standard List Mode UI
+            listProgressStats.classList.remove('hidden');
+            progressBarTrack.classList.remove('hidden');
+            manualProgressStats.classList.add('hidden');
+            listTitleDisplay.classList.remove('hidden');
+            manualTitleStep.classList.add('hidden');
+            manualLockedTitleBox.classList.add('hidden');
+            linkInputSection.classList.remove('hidden');
+            skipBtn.classList.remove('hidden');
+            nextBtn.querySelector('span').textContent = 'Next';
+
             const total = books.length;
             const done = Math.min(currentIndex, total);
             const remaining = Math.max(total - done, 0);
@@ -597,14 +899,25 @@
         // Build formatted output string
         function updateOutput() {
             const lines = [];
-            // Show all processed books up to currentIndex (or all books with links)
-            for (let i = 0; i < books.length; i++) {
-                if (i < currentIndex || books[i].link) {
+            if (manualModeEnabled) {
+                for (let i = 0; i < books.length; i++) {
                     const b = books[i];
                     if (b.link) {
                         lines.push(`${b.title}\n${b.link}`);
                     } else {
                         lines.push(`${b.title}`);
+                    }
+                }
+            } else {
+                // Show all processed books up to currentIndex (or all books with links)
+                for (let i = 0; i < books.length; i++) {
+                    if (i < currentIndex || books[i].link) {
+                        const b = books[i];
+                        if (b.link) {
+                            lines.push(`${b.title}\n${b.link}`);
+                        } else {
+                            lines.push(`${b.title}`);
+                        }
                     }
                 }
             }
@@ -637,11 +950,16 @@
         startOverBtn.addEventListener('click', () => {
             books = [];
             currentIndex = 0;
+            manualStep = 'title';
+            pendingManualTitle = '';
+            manualTitleInput.value = '';
             linkInput.value = '';
             outputArea.value = '';
             workScreen.classList.add('hidden');
             setupScreen.classList.remove('hidden');
-            bookListInput.focus();
+            if (!manualModeEnabled) {
+                bookListInput.focus();
+            }
         });
     </script>
 </body>
