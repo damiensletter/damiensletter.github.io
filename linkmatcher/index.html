@@ -233,14 +233,25 @@
                     <label for="manualTitleInput" class="block text-sm font-semibold text-slate-700">
                         Step 1: Book Title
                     </label>
-                    <input 
-                        type="text" 
-                        id="manualTitleInput" 
-                        autocomplete="off"
-                        class="w-full rounded-xl border border-slate-300 px-4 py-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-base shadow-inner"
-                        placeholder="Type book title and press Enter" />
-                    <p class="text-xs text-slate-400">
-                        Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to lock in the title and move to the link box.
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input 
+                            type="text" 
+                            id="manualTitleInput" 
+                            autocomplete="off"
+                            class="flex-1 rounded-xl border border-slate-300 px-4 py-3.5 text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-base shadow-inner"
+                            placeholder="Type or paste book title..." />
+                        <button 
+                            id="pasteTitleBtn" 
+                            type="button"
+                            class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold py-3.5 px-5 rounded-xl shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                            </svg>
+                            <span>Paste Title</span>
+                        </button>
+                    </div>
+                    <p id="titleShortcutHint" class="text-xs text-slate-400">
+                        Paste a multi-line block (keeps the first 2 lines joined, ignores the rest) or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to lock in.
                     </p>
                 </div>
 
@@ -420,6 +431,8 @@
 
         const manualTitleStep = document.getElementById('manualTitleStep');
         const manualTitleInput = document.getElementById('manualTitleInput');
+        const pasteTitleBtn = document.getElementById('pasteTitleBtn');
+        const titleShortcutHint = document.getElementById('titleShortcutHint');
         const manualLockedTitleBox = document.getElementById('manualLockedTitleBox');
         const manualLockedTitleText = document.getElementById('manualLockedTitleText');
         const changeTitleBtn = document.getElementById('changeTitleBtn');
@@ -517,15 +530,76 @@
         function updateShortcutHint() {
             if (keyAPasteEnabled) {
                 shortcutHint.innerHTML = `Tip: Press <kbd class="px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 rounded text-indigo-700 font-semibold font-sans">A</kbd> (outside text box) or click <strong class="text-slate-600">Paste Link</strong> to paste &amp; advance.`;
+                titleShortcutHint.innerHTML = `Tip: Press <kbd class="px-1.5 py-0.5 bg-indigo-50 border border-indigo-200 rounded text-indigo-700 font-semibold font-sans">A</kbd> (outside text box) or click <strong class="text-slate-600">Paste Title</strong> to format (first 2 lines) &amp; advance.`;
             } else if (autoAdvancePasteEnabled) {
                 shortcutHint.innerHTML = `Tip: Press <kbd class="px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-700 font-semibold font-sans">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-700 font-semibold font-sans">Cmd+V</kbd> inside the box to auto-save &amp; advance with zero popups.`;
+                titleShortcutHint.innerHTML = `Tip: Paste with <kbd class="px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-700 font-semibold font-sans">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 bg-emerald-50 border border-emerald-200 rounded text-emerald-700 font-semibold font-sans">Cmd+V</kbd> (keeps first 2 lines joined) to auto-lock &amp; advance with zero popups.`;
             } else {
                 shortcutHint.innerHTML = `Tip: Click <strong class="text-slate-600">Paste Link</strong> or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to save and move to the next book.`;
+                titleShortcutHint.innerHTML = `Paste a multi-line block (keeps the first 2 lines joined, ignores the rest) or press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-slate-600 font-sans">Enter</kbd> to lock in.`;
             }
         }
 
         // Initialize shortcut hint text on load
         updateShortcutHint();
+
+        // Format pasted title: split by newlines, keep only first 2 non-empty lines joined with a space
+        function formatPastedTitle(rawText) {
+            const lines = rawText
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+            if (lines.length === 0) return '';
+            if (lines.length === 1) return lines[0];
+            return `${lines[0]} ${lines[1]}`;
+        }
+
+        // Paste Title from Clipboard, format first 2 lines, lock in, and advance to Link step
+        async function pasteTitleAndNext() {
+            if (!manualModeEnabled || manualStep !== 'title') return;
+
+            try {
+                if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+                    showToast('Clipboard read not supported. Paste manually (Ctrl+V).');
+                    manualTitleInput.focus();
+                    return;
+                }
+                const text = await navigator.clipboard.readText();
+                const formatted = formatPastedTitle(text);
+                if (!formatted) {
+                    showToast('Clipboard is empty.');
+                    return;
+                }
+                manualTitleInput.value = formatted;
+                pendingManualTitle = formatted;
+                manualStep = 'link';
+                linkInput.value = '';
+                showToast(`Title saved: "${formatted}"`);
+                render();
+            } catch (err) {
+                showToast('Clipboard permission denied. Use Ctrl+V inside the box instead.');
+                manualTitleInput.focus();
+            }
+        }
+
+        pasteTitleBtn.addEventListener('click', pasteTitleAndNext);
+
+        // Handle direct paste (Ctrl+V / Cmd+V) into the manual title input box (no permission popups!)
+        manualTitleInput.addEventListener('paste', (e) => {
+            const clipboardData = e.clipboardData || window.clipboardData;
+            if (!clipboardData) return;
+            const pastedText = clipboardData.getData('text');
+            const formatted = formatPastedTitle(pastedText);
+            if (!formatted) return;
+
+            e.preventDefault();
+            manualTitleInput.value = formatted;
+            pendingManualTitle = formatted;
+            manualStep = 'link';
+            linkInput.value = '';
+            showToast(`Title saved: "${formatted}"`);
+            render();
+        });
 
         // Save a completed manual entry (or advance list mode) with a link value
         function commitLinkAndAdvance(linkVal) {
@@ -600,7 +674,6 @@
             if (workScreen.classList.contains('hidden')) return;
             if (!settingsModal.classList.contains('hidden')) return;
             if (!manualModeEnabled && currentIndex >= books.length) return;
-            if (manualModeEnabled && manualStep === 'title') return;
 
             const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
             if (activeTag === 'input' || activeTag === 'textarea') return;
@@ -608,7 +681,11 @@
 
             if (e.key === 'a' || e.key === 'A') {
                 e.preventDefault();
-                pasteLinkAndNext();
+                if (manualModeEnabled && manualStep === 'title') {
+                    pasteTitleAndNext();
+                } else {
+                    pasteLinkAndNext();
+                }
             }
         });
 
@@ -821,7 +898,11 @@
                     skipBtn.classList.add('hidden');
                     backBtn.disabled = books.length === 0;
                     nextBtn.querySelector('span').textContent = 'Lock Title';
-                    setTimeout(() => manualTitleInput.focus(), 40);
+                    if (!keyAPasteEnabled) {
+                        setTimeout(() => manualTitleInput.focus(), 40);
+                    } else {
+                        manualTitleInput.blur();
+                    }
                 } else {
                     manualTitleStep.classList.add('hidden');
                     manualLockedTitleBox.classList.remove('hidden');
