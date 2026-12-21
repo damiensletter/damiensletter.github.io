@@ -65,11 +65,9 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
 
   <h2>2. Add books <span class="hint">(optional)</span></h2>
   <textarea id="src" class="field" placeholder="📖 The Little Fox and the Lantern&#10;https://t.me/yourchannel/101&#10;&#10;📚 Captain Pebble’s Big Voyage - https://t.me/yourchannel/102"></textarea>
-  <label for="strip">Extra words to remove from the start of names <span class="hint">(optional, comma separated)</span></label>
-  <input id="strip" class="field" type="text" value="Book:" placeholder="Book:">
-  <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Turn prefixes like “Short Story:” into tags</label>
-  <label for="tagw">Prefixes to turn into tags <span class="hint">(comma separated)</span></label>
-  <input id="tagw" class="field" type="text" value="Short Story, Novella, Poem, Fable, Fairy Tale">
+  <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Turn labels at the start of a name into tags <span class="hint">(“Short Story: The Lottery” becomes the title “The Lottery” with the tag “Short Story”)</span></label>
+  <label for="ignore">Labels to just remove, with no tag <span class="hint">(comma separated. These are taken off the front and forgotten, like “Book: The Little Fox”.)</span></label>
+  <input id="ignore" class="field" type="text" value="Book, Books">
   <label style="font-weight:400"><input type="checkbox" id="dolook" checked> Look each book up on Open Library</label>
   <label style="font-weight:400"><input type="checkbox" id="autotg" checked> Open each book in Telegram automatically while I check it</label>
   <div class="row"><button class="btn" id="go" type="button">Check books &amp; encode</button><button class="btn ghost" id="blank" type="button">+ Add one by hand</button></div>
@@ -129,21 +127,24 @@ function cleanName(raw,extra){
     s=s.replace(/[^\p{L}\p{N}!?.)"’'”]+$/u,"").trim();
     ch=s!==b}
   return s}
-function splitTag(name,tw,extra){const tags=[];
-  for(let go=tw&&tw.length;go;){go=false;for(const w of tw){
-    const m=name.match(new RegExp("^"+w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*[:：\\-–—|]\\s*(?=\\S)","i"));
-    if(m){tags.push(w);name=cleanName(name.slice(m[0].length),extra);go=true;break}}}
+function splitTag(name,ig,auto){const tags=[];
+  for(let n=0;n<3;n++){
+    const m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*(\S[\s\S]*)$/);if(!m)break;
+    const label=m[1].trim(),words=label.split(/\s+/);
+    if(ig.includes(label.toLowerCase())){name=cleanName(m[2],[]);continue}
+    if(auto&&words.length<=3&&!/\d/.test(label)&&!/^(the|a|an)\s/i.test(label)){tags.push(tc(label.toLowerCase()));name=cleanName(m[2],[]);continue}
+    break}
   return{name,tags}}
-function parse(text,extra,tw){
+function parse(text,ig,auto){
   const books=[],skipped=[];let pend="";
   for(let line of text.split(/\r?\n/).map(l=>l.trim())){
     if(!line)continue;
     line=line.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+|tg:\/\/[^)]+)\)/g,"$1 $2");
     const m=line.match(URL_RE);
     if(!m){if(pend)skipped.push(pend);pend=line;continue}
-    let name=cleanName(line.slice(0,m.index)+" "+line.slice(m.index+m[0].length),extra);
-    if(!name&&pend)name=cleanName(pend,extra);
-    pend="";const st=splitTag(name,tw,extra);name=st.name;
+    let name=cleanName(line.slice(0,m.index)+" "+line.slice(m.index+m[0].length),[]);
+    if(!name&&pend)name=cleanName(pend,[]);
+    pend="";const st=splitTag(name,ig,auto);name=st.name;
     if(name)books.push({name,tags:st.tags,link:m[1].replace(/[.,;]+$/,"")});else skipped.push(m[1]+" (no name found)")}
   if(pend)skipped.push(pend+" (no link found)");
   return{books,skipped}}
@@ -292,8 +293,8 @@ document.addEventListener("keydown",e=>{if($("rv").hidden||mode!=="check"||e.tar
   const k=e.key.toLowerCase();if(k==="y"||k==="enter"){const b=$("yes")||$("keep");if(b){e.preventDefault();b.click()}}else if(k==="n"){const b=$("no");if(b)b.click()}});
 
 $("go").addEventListener("click",()=>{
-  const extra=$("strip").value.split(",").map(x=>x.trim()).filter(Boolean),tw=$("dotag").checked?$("tagw").value.split(",").map(x=>x.trim()).filter(Boolean):[];
-  const{books,skipped}=parse($("src").value,extra,tw),have=new Set(rows.map(r=>r.link));let dup=0,added=0;
+  const ig=$("ignore").value.split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const{books,skipped}=parse($("src").value,ig,$("dotag").checked),have=new Set(rows.map(r=>r.link));let dup=0,added=0;
   for(const b of books){if(have.has(b.link)){dup++;continue}have.add(b.link);rows.push(toRow(b));added++}
   $("src").value="";cands={};
   const list=rows.map((r,i)=>i).filter(i=>!rows[i].ok&&rows[i].use);
