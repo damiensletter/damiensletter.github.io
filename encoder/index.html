@@ -127,13 +127,12 @@ function cleanName(raw,extra){
     s=s.replace(/[^\p{L}\p{N}!?.)"’'”]+$/u,"").trim();
     ch=s!==b}
   return s}
+function labelOf(name){const m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*\S/);if(!m)return"";
+  const l=m[1].trim(),w=l.split(/\s+/);return w.length<=3&&!/\d/.test(l)&&!/^(the|a|an)\s/i.test(l)?l:""}
 function splitTag(name,ig,auto){
   for(let n=0;n<3;n++){const m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*(\S[\s\S]*)$/);
     if(m&&ig.includes(m[1].trim().toLowerCase()))name=cleanName(m[2],[]);else break}
-  const tags=[],m=name.match(/^([^:：]{2,28}?)\s*[:：]\s*\S/);
-  if(auto&&m){const label=m[1].trim(),words=label.split(/\s+/);
-    if(words.length<=3&&!/\d/.test(label)&&!/^(the|a|an)\s/i.test(label))tags.push(tc(label.toLowerCase()))}
-  return{name,tags}}
+  const l=labelOf(name);return{name,tags:auto&&l?[tc(l.toLowerCase())]:[]}}
 function parse(text,ig,auto){
   const books=[],skipped=[];let pend="";
   for(let line of text.split(/\r?\n/).map(l=>l.trim())){
@@ -237,6 +236,7 @@ const hasInfo=r=>r.cover||r.description||r.author;
 function cand(ri){if(cands[ri])return cands[ri];const r=rows[ri];
   return cands[ri]=(async()=>{
     if(r.ok&&hasInfo(r))return{saved:true,info:{...r,match:r.match||r.name}};
+    if(labelOf(r.name))return{skip:true};
     if(!$("dolook").checked)return{off:true};
     try{const docs=await searchDocs(r.name);if(!docs.length)return{docs:[]};return{docs,info:await buildInfo(bestDoc(docs,r.name))}}
     catch(e){return{err:e.message}}})()}
@@ -257,7 +257,7 @@ async function showCheck(){
   if(c.info){const i=c.info,meta=[i.author,i.year,i.pages&&i.pages+" pages",i.series&&"Series: "+i.series].filter(Boolean).map(esc).join(" · ");
     h+=`<div class="found"><div class="lbl">${c.saved?"Saved details":"Found on Open Library"}</div><div class="fc">${i.cover?`<img src="${esc(i.cover)}" alt="">`:'<div class="nocov">No cover</div>'}<div><b>${esc(i.match||i.name)}</b><br><span class="hint">${meta}</span>${(i.genres||[]).length?`<br><span class="hint">${esc(i.genres.join(", "))}</span>`:""}<p class="dsc">${esc(i.description||"")}</p></div></div></div>
     <p class="q">Is this correct?</p><div class="yn"><button class="btn big" id="yes" data-a="yes" type="button">✓ Correct</button><button class="btn big ghost" id="no" data-a="no" type="button">✗ Incorrect</button></div>`}
-  else{h+=`<div class="found nf"><b>${c.err?"Couldn’t reach Open Library ("+esc(c.err)+").":c.off?"Open Library lookup is turned off.":"Can’t find any matches."}</b></div>
+  else{h+=`<div class="found nf"><b>${c.err?"Couldn’t reach Open Library ("+esc(c.err)+").":c.skip?"Not searched on Open Library, because the name starts with a label. Kept the way you pasted it.":c.off?"Open Library lookup is turned off.":"Can’t find any matches."}</b></div>
     <div class="yn" style="margin-top:14px"><button class="btn big" id="keep" data-a="keep" type="button">Keep name &amp; link only</button><button class="btn big ghost" id="no" data-a="no" type="button">Edit details</button></div>`}
   $("rvbody").innerHTML=h}
 function formHtml(){const f=(k,l,w)=>`<div class="${w?"w":""}"><label>${l}</label><input class="field" data-ef="${k}" value="${esc(k==="genres"?ed.genres.join(", "):ed[k])}"></div>`;
@@ -272,6 +272,7 @@ async function showEdit(){
    <div id="alts"><p class="hint">Searching…</p></div>
    <div class="yn" style="margin-top:18px"><button class="btn big" data-a="save" type="button">Save &amp; next</button><button class="btn big ghost" data-a="remove" type="button">Leave this book out</button></div>`;
   const c=await cands[ri];if(t!==tok)return;
+  if(c&&c.skip){altDocs=[];if(t===tok)$("alts").innerHTML='<p class="hint">Not searched automatically because of its label. Type words above and tap Search to look it up.</p>';return}
   if(c&&c.docs){altDocs=c.docs}else{try{altDocs=await searchDocs(r.name)}catch(e){altDocs=[]}}
   if(t===tok)$("alts").innerHTML=altHtml()}
 $("rvbody").addEventListener("input",e=>{const k=e.target.dataset.ef;if(!k)return;ed[k]=k==="genres"?e.target.value.split(",").map(x=>x.trim()).filter(Boolean):e.target.value});
