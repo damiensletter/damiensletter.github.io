@@ -153,6 +153,8 @@ const p=x.pathname.split("/").filter(Boolean);if(p[0]==="s")p.shift();if(!p.leng
 if(p[0]==="joinchat"&&p[1])return"tg://join?invite="+p[1];if(p[0][0]==="+")return"tg://join?invite="+p[0].slice(1);
 if(p[0]==="c"&&p[1]){let r="tg://privatepost?channel="+p[1];if(p.length>=3)r+="&post="+p[p.length-1];if(p.length>=4)r+="&thread="+p[2];return r}
 let r="tg://resolve?domain="+p[0];if(p.length>=2)r+="&post="+p[p.length-1];if(p.length>=3)r+="&thread="+p[1];if(st)r+="&start="+encodeURIComponent(st);return r}catch(e){return u}}
+/* keep trying: Telegram often finds the message on a later attempt. Stops after 5 tries or when you move to another book */
+function openTries(link,at,n=5){openTg(link);let k=1;const t=setInterval(()=>{if(qi!==at||k>=n||$("rv").hidden){clearInterval(t);return}if(!document.hidden){openTg(link);k++}},2000)}
 function openTg(link){const h=toApp(link),a=document.createElement("a");a.href=h;if(!/^tg:/i.test(h)){a.target="_blank";a.rel="noopener"}document.body.appendChild(a);a.click();a.remove()}
 
 /* ---------- reading pasted messages ---------- */
@@ -280,7 +282,7 @@ function cand(ri){if(cands[ri])return cands[ri];const r=rows[ri];
 function startReview(list){queue=list;qi=0;$("rv").hidden=false;document.body.style.overflow="hidden";enter(0)}
 function enter(i){
   if(i>=queue.length||i<0){if(i<0)return;return endReview()}
-  qi=i;const r=rows[queue[i]];if($("autotg").checked&&r.link)openTg(r.link);
+  qi=i;const r=rows[queue[i]];if($("autotg").checked&&r.link)openTries(r.link,i);
   for(let k=i;k<i+3&&k<queue.length;k++)cand(queue[k]);
   $("rvn").textContent="Book "+(i+1)+" of "+queue.length;$("rvbar").style.width=(i/queue.length*100)+"%";showCheck()}
 function endReview(){$("rv").hidden=true;document.body.style.overflow="";tok++;show();schedule();
