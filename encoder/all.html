@@ -47,7 +47,7 @@ textarea.field{min-height:110px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,mono
   </section>
 
   <section id="work" hidden>
-    <div class="tbs"><button class="btn ghost tb" id="tb1" data-v="books" type="button" aria-pressed="true">Books</button><button class="btn ghost tb" id="tb2" data-v="dups" type="button" aria-pressed="false">Doubles</button></div>
+    <div class="tbs"><button class="btn ghost tb" id="tb1" data-v="books" type="button" aria-pressed="true">Books</button><button class="btn ghost tb" id="tb2" data-v="dups" type="button" aria-pressed="false">Doubles</button><button class="btn ghost tb" id="tb3" data-v="clean" type="button" aria-pressed="false">Clean up</button></div>
     <div id="vb">
       <div class="bar"><input id="q" class="field" type="search" placeholder="Search title, author, series, genre" aria-label="Search books" autocomplete="off"><select id="cs" class="field" aria-label="Catalog"></select></div>
       <p class="sub" id="cnt"></p>
@@ -58,8 +58,21 @@ textarea.field{min-height:110px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,mono
       <label style="font-weight:400"><input type="checkbox" id="hide"> Hide groups I’ve checked</label>
       <div id="dl"></div>
     </div>
+    <div id="vc" hidden>
+      <label for="lst">Books to remove from the other chats <small>(one title per line)</small></label>
+      <textarea id="lst" class="field" style="min-height:120px;font:inherit" placeholder="Demo1&#10;Demo2"></textarea>
+      <label>Chats <small>(tick two or more, then choose the one that keeps the books)</small></label>
+      <div id="cc"></div>
+      <button class="btn" id="pv" type="button">Preview</button>
+      <div id="pvo" class="st"></div>
+    </div>
     <h2 style="margin-top:28px">Save changes</h2>
     <div id="exp"><p class="sub">Nothing changed yet. When you edit or delete a book, its catalog appears here with a button to make the new locked code.</p></div>
+    <h2 style="margin-top:28px">Encode everything</h2>
+    <p class="sub">Makes a fresh locked line for every catalog you opened, edited or not, ready to paste over the whole list in your library.</p>
+    <button class="btn" id="ea" type="button">Encode all catalogs</button><span class="st" id="eas"></span>
+    <textarea id="eo" class="field" readonly hidden style="margin-top:10px;min-height:170px;white-space:pre"></textarea>
+    <button class="btn" id="ec" type="button" hidden>Copy all</button>
   </section>
 </main>
 <script>
@@ -81,7 +94,7 @@ if(p[0]==="c"&&p[1]){let r="tg://privatepost?channel="+p[1];if(p.length>=3)r+="&
 let r="tg://resolve?domain="+p[0];if(p.length>=2)r+="&post="+p[p.length-1];if(p.length>=3)r+="&thread="+p[1];if(st)r+="&start="+encodeURIComponent(st);return r}catch(e){return u}}
 const norm=s=>String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const PIN=/^\d{4,10}$/;
-let cats=[],view="books",lim=60,editing=null,ref=[],done=new Set();
+let undec=[],cats=[],view="books",lim=60,editing=null,ref=[],done=new Set();
 const all=()=>cats.flatMap(c=>c.books.map(b=>({b,c})));
 const hay=e=>norm([e.b.name,e.b.author,e.b.series,(e.b.genres||e.b.tags||[]).join(" "),e.c.name].join(" "));
 
@@ -91,13 +104,13 @@ $("go").onclick=async()=>{
   const lines=[...new Set($("cats").value.match(/[0-9a-f]{12}\.[A-Za-z0-9+\/=]+\.[A-Za-z0-9+\/=]+\.[A-Za-z0-9+\/=]+(?:\.\d)?/g)||[])],log=$("log");
   if(!lines.length){log.innerHTML='<span class="err">No catalogs found in the first box.</span>';return}
   const keys=[];for(const l of $("keys").value.split("\n")){const t=l.trim().split(/\s+/).filter(Boolean);if(!t.length)continue;const p=t.length>1&&PIN.test(t[t.length-1])?t.pop():"",k=keyOf(t.join(" "));if(k)keys.push({k,p,id:await cid(k)})}
-  $("go").disabled=true;cats=[];log.innerHTML="";const out=[];
+  $("go").disabled=true;cats=[];undec=[];log.innerHTML="";const out=[];
   for(let n=0;n<lines.length;n++){
     const s=lines[n],id=s.split(".")[0],ks=keys.filter(x=>x.id===id);
     log.innerHTML=out.join("<br>")+"<br>Opening "+(n+1)+" of "+lines.length+"…";
-    if(!ks.length){out.push('<span class="err">✗ '+id+': no invite link for this one.</span>');continue}
-    let c=null;for(const x of ks){try{const d=await unseal(x.k,x.p,s);c={k:x.k,p:x.p,hash:id,name:d.name||"Catalog",books:d.books||[],changed:false,line:"",extra:Object.fromEntries(Object.entries(d).filter(([a])=>a!=="name"&&a!=="books"))};break}catch(e){}}
-    if(!c){out.push('<span class="err">✗ '+id+': the PIN didn’t fit.</span>');continue}
+    if(!ks.length){undec.push({idx:n,line:s});out.push('<span class="err">✗ '+id+': no invite link for this one.</span>');continue}
+    let c=null;for(const x of ks){try{const d=await unseal(x.k,x.p,s);c={idx:n,orig:s,k:x.k,p:x.p,hash:id,name:d.name||"Catalog",books:d.books||[],changed:false,line:"",extra:Object.fromEntries(Object.entries(d).filter(([a])=>a!=="name"&&a!=="books"))};break}catch(e){}}
+    if(!c){undec.push({idx:n,line:s});out.push('<span class="err">✗ '+id+': the PIN didn’t fit.</span>');continue}
     cats.push(c);out.push('<span class="ok">✓ '+esc(c.name)+'</span>: '+c.books.length+" books")}
   log.innerHTML=out.join("<br>");$("go").disabled=false;
   if(cats.length){$("cs").innerHTML='<option value="">All catalogs</option>'+cats.map(c=>`<option value="${c.hash}">${esc(c.name)}</option>`).join("");$("work").hidden=false;draw();renderExp()}};
@@ -114,7 +127,7 @@ function draw(){ref=[];
   if(view==="books"){const w=norm($("q").value),cs=$("cs").value,A=all(),L=A.filter(e=>(!cs||e.c.hash===cs)&&(!w||hay(e).includes(w)));
     $("cnt").textContent=L.length+" of "+A.length+" books";
     $("list").innerHTML=L.slice(0,lim).map(rowH).join("")+(L.length>lim?'<button class="btn ghost" data-a="more" type="button">Show more</button>':"")}
-  else{const G=new Map();for(const e of all()){for(const k of["t:"+norm(e.b.name),"l:"+(e.b.link||"").trim()]){if(k.length<4)continue;(G.get(k)||G.set(k,[]).get(k)).push(e)}}
+  else if(view==="clean")renderClean();else{const G=new Map();for(const e of all()){for(const k of["t:"+norm(e.b.name),"l:"+(e.b.link||"").trim()]){if(k.length<4)continue;(G.get(k)||G.set(k,[]).get(k)).push(e)}}
     const gs=[...G].filter(([k,v])=>v.length>1).sort((a,b)=>a[0].localeCompare(b[0])),hide=$("hide").checked;
     $("dcnt").textContent=gs.length+" doubles found ("+gs.filter(([k])=>done.has(k)).length+" checked)";
     $("dl").innerHTML=gs.filter(([k])=>!(hide&&done.has(k))).map(([k,v])=>`<section class="grp${done.has(k)?" done":""}"><header><span>${esc(v[0].b.name)} ${k[0]==="l"?'<small>(same link)</small>':""}</span><label style="margin:0"><input type="checkbox" data-g="${esc(k)}"${done.has(k)?" checked":""}> Checked</label></header>${v.map(rowH).join("")}</section>`).join("")||'<p class="sub">No doubles.</p>'}}
@@ -130,7 +143,7 @@ $("list").onclick=click;$("dl").onclick=click;
 $("dl").onchange=e=>{const g=e.target.dataset.g;if(g==null)return;e.target.checked?done.add(g):done.delete(g);draw()};
 $("hide").onchange=draw;$("cs").onchange=()=>{lim=60;draw()};$("q").oninput=()=>{lim=60;draw()};
 $("q").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("q").blur()}};
-for(const id of["tb1","tb2"])$(id).onclick=()=>{view=$(id).dataset.v;$("vb").hidden=view!=="books";$("vd").hidden=view!=="dups";$("tb1").setAttribute("aria-pressed",view==="books");$("tb2").setAttribute("aria-pressed",view==="dups");editing=null;draw()};
+for(const id of["tb1","tb2","tb3"])$(id).onclick=()=>{view=$(id).dataset.v;$("vb").hidden=view!=="books";$("vd").hidden=view!=="dups";$("vc").hidden=view!=="clean";for(const j of["tb1","tb2","tb3"])$(j).setAttribute("aria-pressed",String(j===id));editing=null;draw()};
 
 /* ---- save changes: make the new locked code ---- */
 function renderExp(){const ch=cats.filter(c=>c.changed);
@@ -144,6 +157,34 @@ $("exp").onclick=async e=>{const t=e.target.closest("[data-x]");if(!t)return;con
   s.textContent=" Working…";t.disabled=true;
   try{c.line='  "'+await seal(c.k,c.p,{...c.extra,name:c.name,books:c.books})+'",'}catch(x){s.textContent=" That didn’t work: "+x.message;t.disabled=false;return}
   renderExp()};
+
+/* ---- clean up: keep each posted book in one chat only ---- */
+let plan=[];
+function renderClean(){$("cc").innerHTML=cats.map(c=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0"><label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:400;flex:1 1 180px"><input type="checkbox" data-c="${c.hash}"> <span>${esc(c.name)} <small>${c.books.length} books</small></span></label><label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="radio" name="keep" value="${c.hash}"> Keep here</label></div>`).join("");$("pvo").innerHTML="";plan=[]}
+$("pv").onclick=()=>{
+  const items=[...new Set($("lst").value.split("\n").map(x=>x.trim()).filter(Boolean))].map(raw=>({raw,t:norm(raw)})).filter(x=>x.t),o=$("pvo");
+  const sel=[...$("cc").querySelectorAll("[data-c]:checked")].map(x=>x.dataset.c),keep=($("cc").querySelector("[name=keep]:checked")||{}).value;plan=[];
+  if(!items.length){o.innerHTML='<span class="err">Paste at least one title.</span>';return}
+  if(sel.length<2){o.innerHTML='<span class="err">Tick at least two chats.</span>';return}
+  if(!keep||!sel.includes(keep)){o.innerHTML='<span class="err">Choose “Keep here” on one of the ticked chats.</span>';return}
+  const K=cats.find(c=>c.hash===keep),others=cats.filter(c=>sel.includes(c.hash)&&c!==K),miss=[],none=[];
+  for(const it of items){if(!K.books.some(b=>norm(b.name)===it.t)){miss.push(it.raw);continue}
+    let n=0;for(const c of others)for(const b of c.books)if(norm(b.name)===it.t){plan.push({c,b,raw:it.raw});n++}
+    if(!n)none.push(it.raw)}
+  o.innerHTML=(plan.length?`<b>Will remove ${plan.length} cop${plan.length>1?"ies":"y"}, keeping them in ${esc(K.name)}:</b><br>`+plan.map(x=>esc(x.raw)+' <small>from '+esc(x.c.name)+"</small>").join("<br>")+`<br><button class="btn" id="rm" type="button">Remove ${plan.length}</button>`:"<b>Nothing to remove.</b>")
+   +(miss.length?`<p class="err">Not in ${esc(K.name)}, so left alone: ${miss.map(esc).join(", ")}</p>`:"")+(none.length?`<p class="sub">No copies in the other chats: ${none.map(esc).join(", ")}</p>`:"")};
+$("pvo").onclick=e=>{if(e.target.id!=="rm")return;const n=plan.length,hit=new Set();
+  for(const x of plan){const i=x.c.books.indexOf(x.b);if(i>-1){x.c.books.splice(i,1);hit.add(x.c)}}
+  for(const c of hit){c.changed=true;c.line=""}plan=[];renderExp();renderClean();$("pvo").innerHTML='<span class="ok">Removed '+n+". Use Encode everything below when you’re done.</span>"};
+
+/* ---- encode everything ---- */
+$("ea").onclick=async()=>{const st=$("eas"),out=[...undec],warn=[];$("ea").disabled=true;
+  for(let i=0;i<cats.length;i++){const c=cats[i];st.textContent=" Encoding "+(i+1)+" of "+cats.length+"…";
+    if(!PIN.test(c.p)){if(c.changed)warn.push(c.name);out.push({idx:c.idx,line:c.orig});continue}
+    try{out.push({idx:c.idx,line:await seal(c.k,c.p,{...c.extra,name:c.name,books:c.books})})}catch(e){warn.push(c.name);out.push({idx:c.idx,line:c.orig})}}
+  out.sort((a,b)=>a.idx-b.idx);$("eo").value=out.map(x=>'  "'+x.line+'",').join("\n");$("eo").hidden=false;$("ec").hidden=false;$("ea").disabled=false;
+  st.innerHTML=" Done: "+out.length+" lines."+(undec.length?" "+undec.length+" catalog"+(undec.length>1?"s":"")+" couldn’t be opened, so their old lines are included unchanged.":"")+(warn.length?' <span class="err">Kept the old line for '+warn.map(esc).join(", ")+" (old catalog without a PIN, use Save changes to set one).</span>":"")};
+$("ec").onclick=async()=>{const t=$("eo");try{await navigator.clipboard.writeText(t.value);$("ec").textContent="Copied"}catch(e){t.select();$("ec").textContent="Selected, copy it"}};
 </script>
 </body>
 </html>
