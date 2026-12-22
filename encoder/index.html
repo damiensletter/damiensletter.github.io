@@ -44,6 +44,8 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
 .q{font-size:1.2rem;font-weight:700;margin:18px 0 8px}.yn{display:flex;gap:12px;margin-top:6px}
 .alt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:6px;margin-top:8px;cursor:pointer}
 .alt img{width:34px;height:51px;object-fit:cover;border-radius:3px;background:var(--line)}
+.tbs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}.tb{margin:10px 0 0}
+.tb[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -58,6 +60,9 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
   <label for="cname">Chat name <span class="hint">(optional, shown on the catalog button and on each book)</span></label>
   <input id="cname" class="field" type="text" placeholder="Story Chat">
 
+  <div class="tbs" role="group" aria-label="Sections"><button class="btn ghost tb" data-tab="make" type="button" aria-pressed="true">Make</button><button class="btn ghost tb" data-tab="open" type="button" aria-pressed="false">Open catalog</button><button class="btn ghost tb" data-tab="links" type="button" aria-pressed="false">Links</button></div>
+
+  <section id="p-make">
   <label for="lcode">Link code <span class="hint">(for a one-tap join link. Keep this link to reuse it later: paste it back here.)</span></label>
   <input id="lcode" class="field" type="text" autocomplete="off" placeholder="Tap Random generate">
   <button class="btn ghost" id="lrand" type="button">Random generate</button>
@@ -71,12 +76,7 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
     <button class="btn" id="ucopy" type="button">Copy link</button>
   </div>
 
-  <h2>1. Open an existing catalog <span class="hint">(optional)</span></h2>
-  <p class="sub">Paste the locked line from your library code to see and edit all its books.</p>
-  <textarea id="old" class="field" style="min-height:80px" placeholder="&quot;3fa9c2d41b7e.xxxx.xxxx.xxxx.2&quot;,"></textarea>
-  <button class="btn" id="load" type="button">Open catalog</button>
-
-  <h2>2. Add books <span class="hint">(optional)</span></h2>
+  <h2>1. Add books <span class="hint">(optional)</span></h2>
   <textarea id="src" class="field" placeholder="📖 The Little Fox and the Lantern&#10;https://t.me/yourchannel/101&#10;&#10;📚 Captain Pebble’s Big Voyage - https://t.me/yourchannel/102"></textarea>
   <label style="font-weight:400"><input type="checkbox" id="dotag" checked> Add a tag for the label at the start of a name <span class="hint">(“Poem: The Raven” keeps its title and also gets the tag “Poem”)</span></label>
   <label for="ignore">Labels to remove completely <span class="hint">(comma separated. These are taken off the title and forgotten, with no tag, like “Book: The Little Fox”.)</span></label>
@@ -87,20 +87,44 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
   <p class="status" id="status" role="status"></p>
 
   <div id="books" hidden>
-    <h2>3. Your books</h2>
+    <h2>2. Your books</h2>
     <p class="sub" id="sum"></p>
     <div class="row"><button class="btn ghost" id="again" type="button" style="margin:0">Check every book again</button></div>
     <input id="tq" class="field" style="margin-top:12px" type="search" placeholder="Search your books" aria-label="Search your books">
     <div class="scroll"><table><thead><tr><th>Keep</th><th></th><th>Book</th><th>Edit</th></tr></thead><tbody id="rows"></tbody></table></div>
     <p id="moreRow" hidden><button class="btn ghost" id="more" type="button">Show more</button></p>
-    <details style="margin-top:18px"><summary><b>Original list</b> <span class="hint">(just names and links, easy to paste back into step 2)</span></summary>
+    <details style="margin-top:18px"><summary><b>Original list</b> <span class="hint">(just names and links, easy to paste back into step 1)</span></summary>
       <textarea id="orig" class="field" readonly style="margin-top:8px"></textarea><button class="btn ghost" id="copyOrig" type="button">Copy list</button></details>
   </div>
 
-  <h2>4. Locked code</h2>
+  <h2>3. Locked code</h2>
   <p class="sub">Paste this line under <b>PASTE NEW CATALOGS BELOW THIS LINE</b> in the library. If it replaces a catalog you opened, delete that catalog’s old line.</p>
   <textarea id="out" class="field out" readonly placeholder="Your locked line appears here."></textarea>
   <button class="btn" id="copy" type="button">Copy code</button>
+  </section>
+
+  <section id="p-open" hidden>
+  <h2>Open an existing catalog</h2>
+  <p class="sub">Paste the locked line from your library code to see and edit all its books.</p>
+  <textarea id="old" class="field" style="min-height:80px" placeholder="&quot;3fa9c2d41b7e.xxxx.xxxx.xxxx.2&quot;,"></textarea>
+  <button class="btn" id="load" type="button">Open catalog</button>
+  <p class="status" id="ostat" role="status"></p>
+  <p class="sub">It uses the invite link and PIN typed at the top. Once it opens, you are taken to the Make tab to edit it.</p>
+
+  </section>
+
+  <section id="p-links" hidden>
+    <h2>Links</h2>
+    <p class="sub">Paste a link code to get its link, or paste a link to get its code.</p>
+    <input id="lkin" class="field" type="text" autocomplete="off" placeholder="Code or link">
+    <p class="status" id="lkstat" role="status"></p>
+    <div id="lkbox" hidden>
+      <label for="lkcode">Link code</label><input id="lkcode" class="field" type="text" readonly>
+      <button class="btn" id="lkc" type="button">Copy code</button>
+      <label for="lku">Link</label><input id="lku" class="field" type="text" readonly>
+      <button class="btn" id="lkuc" type="button">Copy link</button>
+    </div>
+  </section>
 </main>
 
 <div class="rv" id="rv" hidden role="dialog" aria-modal="true" aria-label="Check books"><div class="rvbox">
@@ -230,21 +254,21 @@ const copyFrom=(btn,el,label)=>btn.addEventListener("click",async()=>{try{await 
 copyFrom($("copy"),$("out"),"Copy code");copyFrom($("copyOrig"),$("orig"),"Copy list");
 
 $("load").addEventListener("click",async()=>{
-  const key=keyOf($("inv").value),m=$("old").value.match(/[0-9a-f]{12}\.[\w+\/=]+\.[\w+\/=]+\.[\w+\/=]+(?:\.2)?/),st=$("status");
+  const key=keyOf($("inv").value),m=$("old").value.match(/[0-9a-f]{12}\.[\w+\/=]+\.[\w+\/=]+\.[\w+\/=]+(?:\.2)?/),st=$("ostat");
   if(!key){st.innerHTML='<span class="err">Enter the chat invite link first.</span>';return}
   if(!m){st.innerHTML='<span class="err">Paste the locked line from your library code first.</span>';return}
   const legacy=m[0].split(".").length===4;
   if(!legacy&&!pinOk()){st.innerHTML='<span class="err">Enter this chat’s PIN first.</span>';return}
   st.textContent="Opening…";
   try{const c=await unseal(key,$("pin").value.trim(),m[0]);rows=c.books.map(b=>toRow({...b,ok:true}));editing.clear();lim=100;if(!$("cname").value.trim())$("cname").value=c.name;
-    show();schedule();st.textContent="Opened “"+c.name+"” with "+rows.length+" books. Tap the pencil to edit any book, or “Check every book again”."+(legacy?" This catalog used the old lock without a PIN. Enter a PIN above and the code below will lock it with one.":"")}
+    show();schedule();showTab("make");$("ostat").textContent="";$("status").textContent="Opened “"+c.name+"” with "+rows.length+" books. Tap the pencil to edit any book, or “Check every book again”."+(legacy?" This catalog used the old lock without a PIN. Enter a PIN above and the code below will lock it with one.":"")}
   catch(e){st.innerHTML='<span class="err">That code does not open with this invite link and PIN.</span>'}});
 
 $("blank").addEventListener("click",()=>{rows.push(toRow({note:"New book",ok:true}));editing.add(rows.length-1);lim=Math.max(lim,rows.length);$("tq").value="";show();schedule();
   const t=$("rows").querySelector(".ed");if(t)t.scrollIntoView({block:"center",behavior:"smooth"})});
 
 /* ---------- the check-one-book-at-a-time screen ---------- */
-let queue=[],qi=0,cands={},ed=null,altDocs=[],tok=0,mode="";
+let queue=[],qi=0,cands={},ed=null,altDocs=[],deepDocs=[],tok=0,mode="";
 const hasInfo=r=>r.cover||r.description||r.author;
 function cand(ri){if(cands[ri])return cands[ri];const r=rows[ri];
   return cands[ri]=(async()=>{
@@ -275,7 +299,7 @@ async function showCheck(){
   $("rvbody").innerHTML=h}
 function formHtml(){const f=(k,l,w)=>`<div class="${w?"w":""}"><label>${l}</label><input class="field" data-ef="${k}" value="${esc(k==="genres"?ed.genres.join(", "):ed[k])}"></div>`;
   return`<div class="eg">${f("name","Title")}${f("link","Telegram link")}${f("cover","Cover link (image URL)",1)}${f("author","Author")}${f("series","Series")}${f("genres","Tags / genres (comma separated)",1)}<div class="w"><label>Description</label><textarea class="field" style="min-height:90px" data-ef="description">${esc(ed.description)}</textarea></div></div>`}
-function altHtml(){return altDocs.length?altDocs.map((d,k)=>`<button class="alt" data-a="pick" data-d="${k}" type="button">${d.cover_i?`<img src="https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg" alt="">`:'<img alt="">'}<span><b>${esc(d.title)}</b><br><span class="hint">${esc((d.author_name||[])[0]||"")} ${d.first_publish_year?"("+d.first_publish_year+")":""}</span></span></button>`).join(""):'<p class="hint">No other matches found. Fill in the details yourself, or try different search words.</p>'}
+function altHtml(docs=altDocs,x=0){return docs.length?docs.map((d,k)=>`<button class="alt" data-a="pick" data-d="${k}"${x?' data-x="1"':""} type="button">${d.cover_i?`<img src="https://covers.openlibrary.org/b/id/${d.cover_i}-S.jpg" alt="">`:'<img alt="">'}<span><b>${esc(d.title)}</b><br><span class="hint">${esc((d.author_name||[])[0]||"")} ${d.first_publish_year?"("+d.first_publish_year+")":""}</span></span></button>`).join(""):'<p class="hint">No other matches found. Fill in the details yourself, or try different search words.</p>'}
 async function showEdit(){
   const t=++tok,ri=queue[qi],r=rows[ri];mode="edit";
   ed={name:r.name,link:r.link,cover:r.cover,author:r.author,series:r.series,genres:[...r.genres],description:r.description,year:r.year,pages:r.pages,rating:r.rating};
@@ -283,6 +307,11 @@ async function showEdit(){
    <h3 style="margin:18px 0 4px">Pick a different Open Library match</h3>
    <div class="row"><input id="aq" class="field" style="flex:1" value="${esc(r.name)}" aria-label="Search words"><button class="btn sm" data-a="search" type="button">Search</button></div>
    <div id="alts"><p class="hint">Searching…</p></div>
+   <h3 style="margin:18px 0 4px">Still not here? Deeper search</h3>
+   <p class="hint">Enter the title and the author. It searches both together, and also lists that author’s other books.</p>
+   <div class="eg"><div><label>Title</label><input id="dqt" class="field" value="${esc(r.name)}"></div><div><label>Author</label><input id="dqa" class="field" value="${esc(r.author||"")}" placeholder="e.g. Charles Dickens"></div></div>
+   <button class="btn sm" style="margin-top:8px" data-a="deep" type="button">Deep search</button>
+   <div id="deep"></div>
    <div class="yn" style="margin-top:18px"><button class="btn big" data-a="save" type="button">Save &amp; next</button><button class="btn big ghost" data-a="remove" type="button">Leave this book out</button></div>`;
   const c=await cands[ri];if(t!==tok)return;
   if(c&&c.skip){altDocs=[];if(t===tok)$("alts").innerHTML='<p class="hint">Not searched automatically because of its label. Type words above and tap Search to look it up.</p>';return}
@@ -298,9 +327,10 @@ $("rvbody").addEventListener("click",async e=>{
   else if(a==="save"){Object.assign(r,{name:ed.name.trim()||r.name,link:ed.link.trim()||r.link,cover:ed.cover.trim(),author:ed.author,series:ed.series,genres:ed.genres,description:ed.description,year:ed.year,pages:ed.pages,rating:ed.rating,match:"",ok:true});delete cands[ri];enter(qi+1)}
   else if(a==="remove"){r.use=false;r.ok=true;enter(qi+1)}
   else if(a==="search"){const q=$("aq").value.trim();if(!q)return;$("alts").innerHTML='<p class="hint">Searching…</p>';try{altDocs=await searchDocs(q)}catch(x){altDocs=[]}$("alts").innerHTML=altHtml()}
-  else if(a==="pick"){const d=altDocs[+b.dataset.d];$("alts").insertAdjacentHTML("afterbegin",'<p class="hint">Getting details…</p>');
+  else if(a==="deep"){const t=$("dqt").value.trim(),au=$("dqa").value.trim();if(!t&&!au)return;$("deep").innerHTML='<p class="hint">Searching…</p>';deepDocs=await deepSearch(t,au);$("deep").innerHTML=altHtml(deepDocs,1)}
+  else if(a==="pick"){const dx=b.dataset.x,d=(dx?deepDocs:altDocs)[+b.dataset.d];$(dx?"deep":"alts").insertAdjacentHTML("afterbegin",'<p class="hint">Getting details…</p>');
     try{const i=await buildInfo(d);Object.assign(ed,{cover:i.cover,author:i.author,series:i.series,description:i.description,year:i.year,pages:i.pages,rating:i.rating,genres:[...new Set([...r.tags,...i.genres])]});$("ef").innerHTML=formHtml();$("ef").scrollIntoView({block:"center",behavior:"smooth"})}
-    catch(x){$("alts").innerHTML=altHtml()}}});
+    catch(x){$(dx?"deep":"alts").innerHTML=altHtml(dx?deepDocs:altDocs,dx?1:0)}}});
 $("rvback").addEventListener("click",()=>enter(qi-1));$("rvexit").addEventListener("click",endReview);
 document.addEventListener("keydown",e=>{if($("rv").hidden||mode!=="check"||e.target.matches("input,textarea")||e.ctrlKey||e.metaKey)return;
   const k=e.key.toLowerCase();if(k==="y"||k==="enter"){const b=$("yes")||$("keep");if(b){e.preventDefault();b.click()}}else if(k==="n"){const b=$("no");if(b)b.click()}});
@@ -340,6 +370,35 @@ $("lrand").addEventListener("click",()=>{if($("lcode").value&&!$("lrand").datase
   delete $("lrand").dataset.sure;$("lrand").textContent="Random generate";linkLine()});
 for(const id of["lcode","inv","pin"])$(id).addEventListener("input",linkLine);
 copyFrom($("lcopy"),$("lline"),"Copy line");copyFrom($("ucopy"),$("lurl"),"Copy link");
+
+/* deeper Open Library search: title and author together, plus the author's other books */
+async function deepSearch(t,a){
+  const F="key,title,author_name,first_publish_year,subject,cover_i,number_of_pages_median,ratings_average",e=encodeURIComponent;
+  const u=p=>jget(`${OL}/search.json?${p}&limit=25&fields=${F}`).then(s=>s.docs||[]).catch(()=>[]);
+  const jobs=[];
+  if(t&&a)jobs.push(u("title="+e(t)+"&author="+e(a)),u("q="+e(t+" "+a)));
+  if(a)jobs.push(u("author="+e(a)));
+  if(t)jobs.push(u("title="+e(t)));
+  const seen=new Set(),all=(await Promise.all(jobs)).flat().filter(d=>d.key&&!seen.has(d.key)&&seen.add(d.key));
+  const tw=norm(t).split(" ").filter(Boolean),aw=norm(a).split(" ").filter(Boolean);
+  const sc=d=>{const ti=" "+norm(d.title||"")+" ",au=norm((d.author_name||[]).join(" "));
+    return tw.filter(w=>ti.includes(" "+w+" ")).length/(tw.length||1)*2+(aw.length&&aw.every(w=>au.includes(w))?2:0)+(d.cover_i?.1:0)};
+  return all.map(d=>[sc(d),d]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]).slice(0,30)}
+
+/* tabs */
+function showTab(n){for(const t of["make","open","links"]){$("p-"+t).hidden=t!==n}
+  document.querySelectorAll(".tb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===n)));window.scrollTo(0,0)}
+document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
+
+/* links tab: code to link and link to code */
+function linkTab(){
+  const v=$("lkin").value.trim(),m=v.match(/[?&]id=([\w-]+)/),code=m?m[1]:v;
+  $("lkbox").hidden=true;$("lkstat").textContent="";
+  if(!v)return;
+  if(!/^[\w-]{12,64}$/.test(code)){$("lkstat").textContent="That doesn’t look like a link code or a link.";return}
+  $("lkcode").value=code;$("lku").value=SITE+"id.html?id="+code;$("lkbox").hidden=false}
+$("lkin").addEventListener("input",linkTab);
+copyFrom($("lkc"),$("lkcode"),"Copy code");copyFrom($("lkuc"),$("lku"),"Copy link");
 </script>
 </body>
 </html>
