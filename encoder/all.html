@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Catalog decoder</title>
+<style>
+:root{--bg:#f3f0fa;--surface:#fff;--ink:#221b3a;--muted:#6a6188;--line:#d9d3ea;--accent:#4b3bb0;--on:#fff;--ok:#1f8a4c;--bad:#b3261e;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root{--bg:#15122b;--surface:#1f1b3d;--ink:#efeaff;--muted:#a79fcb;--line:#352f5e;--accent:#e8a317;--on:#1b1400;--ok:#4cc77f;--bad:#ff8a80;color-scheme:dark}}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{margin:0 0 4px;font-size:1.6rem}h2{font-size:1.1rem;margin:0 0 6px}
+.sub,small,.hint{color:var(--muted);font:.85rem/1.4 system-ui,sans-serif}
+label{display:block;margin:14px 0 4px;font:600 .9rem system-ui,sans-serif}
+.field{width:100%;padding:10px 11px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+textarea.field{min-height:110px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-block;margin:12px 8px 0 0;padding:10px 17px;border:0;border-radius:999px;background:var(--accent);color:var(--on);font:700 .92rem system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}.btn.sm{padding:6px 12px;margin:0}.btn:disabled{opacity:.5}
+.st{font:.9rem/1.5 system-ui,sans-serif;margin:10px 0}.ok{color:var(--ok)}.err{color:var(--bad)}
+.tbs{display:flex;gap:8px;margin:18px 0 4px}.tb{margin:0}.tb[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.row{display:grid;grid-template-columns:44px 1fr;gap:4px 12px;padding:11px;margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.cv{width:44px;height:62px;border-radius:6px;background:var(--line);object-fit:cover}
+.mid b{display:block;line-height:1.25}.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.form{grid-column:1/-1}.form label{margin:8px 0 2px}
+.grp{border:2px solid var(--accent);border-radius:14px;padding:6px 12px 10px;margin:16px 0}.grp.done{opacity:.55;border-color:var(--line)}
+.grp>header{display:flex;justify-content:space-between;gap:10px;align-items:center;font-weight:700;padding-top:6px}
+.chg{background:var(--surface);border:2px dashed var(--accent);border-radius:12px;padding:10px 12px;margin:12px 0}
+.bar{display:flex;gap:10px;flex-wrap:wrap}.bar>*{flex:1 1 200px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Catalog decoder</h1>
+  <p class="sub">Open your catalogs together to search them, fix books and find doubles. Nothing leaves this page.</p>
+
+  <section id="load">
+    <label for="cats">Catalogs <small>(copy lines from your library’s CATALOGS list and paste them all here)</small></label>
+    <textarea id="cats" class="field" spellcheck="false" placeholder='  "929b28db5b22.….",'></textarea>
+    <label for="keys">Invite link and PIN, one chat per line <small>(like  https://t.me/+AbCdEf 4821)</small></label>
+    <textarea id="keys" class="field" spellcheck="false" style="min-height:90px"></textarea>
+    <button class="btn ghost" id="saved" type="button">Add keys saved in this browser</button>
+    <button class="btn" id="go" type="button">Decode catalogs</button>
+    <div class="st" id="log" role="status"></div>
+  </section>
+
+  <section id="work" hidden>
+    <div class="tbs"><button class="btn ghost tb" id="tb1" data-v="books" type="button" aria-pressed="true">Books</button><button class="btn ghost tb" id="tb2" data-v="dups" type="button" aria-pressed="false">Doubles</button></div>
+    <div id="vb">
+      <div class="bar"><input id="q" class="field" type="search" placeholder="Search title, author, series, genre" aria-label="Search books" autocomplete="off"><select id="cs" class="field" aria-label="Catalog"></select></div>
+      <p class="sub" id="cnt"></p>
+      <div id="list"></div>
+    </div>
+    <div id="vd" hidden>
+      <p class="sub" id="dcnt"></p>
+      <label style="font-weight:400"><input type="checkbox" id="hide"> Hide groups I’ve checked</label>
+      <div id="dl"></div>
+    </div>
+    <h2 style="margin-top:28px">Save changes</h2>
+    <div id="exp"><p class="sub">Nothing changed yet. When you edit or delete a book, its catalog appears here with a button to make the new locked code.</p></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const zip=async(u,z)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(z?new CompressionStream("gzip"):new DecompressionStream("gzip"))).arrayBuffer());
+const dk=async(k,salt,it)=>crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:it,hash:"SHA-256"},await crypto.subtle.importKey("raw",enc.encode(k),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+const cid=async k=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("id:"+k))).slice(0,6)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function seal(k,p,o){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),body=await zip(enc.encode(JSON.stringify(o)),true),ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await dk(k+"|"+p,salt,600000),body));return[await cid(k),b64(salt),b64(iv),b64(ct),"2"].join(".")}
+async function unseal(k,p,str){const[,s,i,c,v]=str.split(".");const n=v==="2",pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(i)},await dk(n?k+"|"+p:k,unb64(s),n?600000:200000),unb64(c));return JSON.parse(dec.decode(await zip(new Uint8Array(pt),false)))}
+const keyOf=s=>{s=String(s||"").trim();const m=s.match(/(?:t\.me|telegram\.me|telegram\.dog)\/(?:joinchat\/|\+)([\w-]+)/i)||s.match(/invite=([\w-]+)/i)||s.match(/t\.me\/(\w{4,})/i);return m?m[1]:s.replace(/^\+/,"").replace(/[^\w-]/g,"")};
+function toApp(u){try{const x=new URL(u);if(x.protocol==="tg:")return u;if(!/^(www\.)?(t\.me|telegram\.me|telegram\.dog)$/i.test(x.hostname))return u;
+const p=x.pathname.split("/").filter(Boolean);if(p[0]==="s")p.shift();if(!p.length)return u;const st=x.searchParams.get("start");
+if(p[0]==="joinchat"&&p[1])return"tg://join?invite="+p[1];if(p[0][0]==="+")return"tg://join?invite="+p[0].slice(1);
+if(p[0]==="c"&&p[1]){let r="tg://privatepost?channel="+p[1];if(p.length>=3)r+="&post="+p[p.length-1];if(p.length>=4)r+="&thread="+p[2];return r}
+let r="tg://resolve?domain="+p[0];if(p.length>=2)r+="&post="+p[p.length-1];if(p.length>=3)r+="&thread="+p[1];if(st)r+="&start="+encodeURIComponent(st);return r}catch(e){return u}}
+const norm=s=>String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+const PIN=/^\d{4,10}$/;
+let cats=[],view="books",lim=60,editing=null,ref=[],done=new Set();
+const all=()=>cats.flatMap(c=>c.books.map(b=>({b,c})));
+const hay=e=>norm([e.b.name,e.b.author,e.b.series,(e.b.genres||e.b.tags||[]).join(" "),e.c.name].join(" "));
+
+/* ---- decode ---- */
+$("saved").onclick=()=>{try{const l=JSON.parse(localStorage.getItem("st-cats")||"[]");$("keys").value=($("keys").value.trim()+"\n"+l.map(x=>x.k+" "+(x.p||"")).join("\n")).trim();$("log").textContent=l.length?"Added "+l.length+" saved key"+(l.length>1?"s":"")+".":"No keys saved here. They are only saved in the browser you added catalogs in, on the same site."}catch(e){$("log").textContent="Couldn’t read this browser’s saved keys."}};
+$("go").onclick=async()=>{
+  const lines=[...new Set($("cats").value.match(/[0-9a-f]{12}\.[A-Za-z0-9+\/=]+\.[A-Za-z0-9+\/=]+\.[A-Za-z0-9+\/=]+(?:\.\d)?/g)||[])],log=$("log");
+  if(!lines.length){log.innerHTML='<span class="err">No catalogs found in the first box.</span>';return}
+  const keys=[];for(const l of $("keys").value.split("\n")){const t=l.trim().split(/\s+/).filter(Boolean);if(!t.length)continue;const p=t.length>1&&PIN.test(t[t.length-1])?t.pop():"",k=keyOf(t.join(" "));if(k)keys.push({k,p,id:await cid(k)})}
+  $("go").disabled=true;cats=[];log.innerHTML="";const out=[];
+  for(let n=0;n<lines.length;n++){
+    const s=lines[n],id=s.split(".")[0],ks=keys.filter(x=>x.id===id);
+    log.innerHTML=out.join("<br>")+"<br>Opening "+(n+1)+" of "+lines.length+"…";
+    if(!ks.length){out.push('<span class="err">✗ '+id+': no invite link for this one.</span>');continue}
+    let c=null;for(const x of ks){try{const d=await unseal(x.k,x.p,s);c={k:x.k,p:x.p,hash:id,name:d.name||"Catalog",books:d.books||[],changed:false,line:"",extra:Object.fromEntries(Object.entries(d).filter(([a])=>a!=="name"&&a!=="books"))};break}catch(e){}}
+    if(!c){out.push('<span class="err">✗ '+id+': the PIN didn’t fit.</span>');continue}
+    cats.push(c);out.push('<span class="ok">✓ '+esc(c.name)+'</span>: '+c.books.length+" books")}
+  log.innerHTML=out.join("<br>");$("go").disabled=false;
+  if(cats.length){$("cs").innerHTML='<option value="">All catalogs</option>'+cats.map(c=>`<option value="${c.hash}">${esc(c.name)}</option>`).join("");$("work").hidden=false;draw();renderExp()}};
+
+/* ---- showing books ---- */
+const cv=b=>/^https:\/\//.test(b.cover||"")?`<img class="cv" src="${esc(b.cover)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:`<div class="cv"></div>`;
+function rowH(e){const i=ref.push(e)-1,b=e.b;
+  return `<article class="row" data-i="${i}">${cv(b)}<div class="mid"><b>${esc(b.name)}</b><small>${esc(b.author||"")}${b.author?" · ":""}${esc(e.c.name)}</small></div>
+  <div class="acts"><a class="btn sm" href="${esc(toApp(b.link||""))}">Open in Telegram</a><button class="btn sm ghost" data-a="edit" type="button">Edit</button><button class="btn sm ghost" data-a="del" type="button">Delete</button></div>${editing===b?form(b):""}</article>`}
+function form(b){const f=(k,l,v,t)=>`<label>${l}</label>${t?`<textarea class="field" data-f="${k}" style="min-height:90px;font:inherit">${esc(v)}</textarea>`:`<input class="field" data-f="${k}" value="${esc(v)}">`}`;
+  return `<div class="form">${f("name","Title",b.name)}${f("author","Author",b.author||"")}${f("link","Telegram link",b.link||"")}${f("series","Series",b.series||"")}${f("genres","Genres (commas)",(b.genres||b.tags||[]).join(", "))}${f("description","Description",b.description||"",1)}
+  <button class="btn sm" data-a="save" type="button" style="margin-top:10px">Save</button> <button class="btn sm ghost" data-a="cancel" type="button">Cancel</button></div>`}
+function draw(){ref=[];
+  if(view==="books"){const w=norm($("q").value),cs=$("cs").value,A=all(),L=A.filter(e=>(!cs||e.c.hash===cs)&&(!w||hay(e).includes(w)));
+    $("cnt").textContent=L.length+" of "+A.length+" books";
+    $("list").innerHTML=L.slice(0,lim).map(rowH).join("")+(L.length>lim?'<button class="btn ghost" data-a="more" type="button">Show more</button>':"")}
+  else{const G=new Map();for(const e of all()){for(const k of["t:"+norm(e.b.name),"l:"+(e.b.link||"").trim()]){if(k.length<4)continue;(G.get(k)||G.set(k,[]).get(k)).push(e)}}
+    const gs=[...G].filter(([k,v])=>v.length>1).sort((a,b)=>a[0].localeCompare(b[0])),hide=$("hide").checked;
+    $("dcnt").textContent=gs.length+" doubles found ("+gs.filter(([k])=>done.has(k)).length+" checked)";
+    $("dl").innerHTML=gs.filter(([k])=>!(hide&&done.has(k))).map(([k,v])=>`<section class="grp${done.has(k)?" done":""}"><header><span>${esc(v[0].b.name)} ${k[0]==="l"?'<small>(same link)</small>':""}</span><label style="margin:0"><input type="checkbox" data-g="${esc(k)}"${done.has(k)?" checked":""}> Checked</label></header>${v.map(rowH).join("")}</section>`).join("")||'<p class="sub">No doubles.</p>'}}
+function changed(c){c.changed=true;c.line="";renderExp()}
+function click(e){const t=e.target.closest("[data-a]");if(!t)return;const a=t.dataset.a;
+  if(a==="more"){lim+=60;return draw()}
+  const row=t.closest("[data-i]"),en=row&&ref[+row.dataset.i];if(!en)return;
+  if(a==="edit"){editing=editing===en.b?null:en.b;return draw()}
+  if(a==="cancel"){editing=null;return draw()}
+  if(a==="save"){const g=k=>row.querySelector(`[data-f="${k}"]`).value.trim(),b=en.b;b.name=g("name");b.author=g("author");b.link=g("link");b.series=g("series");b.description=g("description");b.genres=g("genres").split(",").map(x=>x.trim()).filter(Boolean);editing=null;changed(en.c);return draw()}
+  if(a==="del"){if(t.dataset.sure){en.c.books.splice(en.c.books.indexOf(en.b),1);changed(en.c);return draw()}t.dataset.sure=1;t.textContent="Tap again to delete";setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent="Delete"}},3000)}}
+$("list").onclick=click;$("dl").onclick=click;
+$("dl").onchange=e=>{const g=e.target.dataset.g;if(g==null)return;e.target.checked?done.add(g):done.delete(g);draw()};
+$("hide").onchange=draw;$("cs").onchange=()=>{lim=60;draw()};$("q").oninput=()=>{lim=60;draw()};
+$("q").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("q").blur()}};
+for(const id of["tb1","tb2"])$(id).onclick=()=>{view=$(id).dataset.v;$("vb").hidden=view!=="books";$("vd").hidden=view!=="dups";$("tb1").setAttribute("aria-pressed",view==="books");$("tb2").setAttribute("aria-pressed",view==="dups");editing=null;draw()};
+
+/* ---- save changes: make the new locked code ---- */
+function renderExp(){const ch=cats.filter(c=>c.changed);
+  $("exp").innerHTML=ch.length?ch.map(c=>`<div class="chg" data-h="${c.hash}"><b>${esc(c.name)}</b> <small>${c.books.length} books</small>
+   ${PIN.test(c.p)?"":'<label>This old catalog has no PIN. Choose one (4 to 10 digits)</label><input class="field" data-pin inputmode="numeric">'}
+   <button class="btn sm" data-x="make" type="button" style="margin-top:8px">Make locked code</button><span class="st" data-s></span>
+   ${c.line?`<textarea class="field" readonly style="margin-top:8px">${esc(c.line)}</textarea><button class="btn sm" data-x="copy" type="button" style="margin-top:8px">Copy</button><p class="hint">Put this in your library in place of this catalog’s old line.</p>`:""}</div>`).join(""):'<p class="sub">Nothing changed yet. When you edit or delete a book, its catalog appears here with a button to make the new locked code.</p>'}
+$("exp").onclick=async e=>{const t=e.target.closest("[data-x]");if(!t)return;const box=t.closest("[data-h]"),c=cats.find(x=>x.hash===box.dataset.h);
+  if(t.dataset.x==="copy"){const ta=box.querySelector("textarea");try{await navigator.clipboard.writeText(ta.value);t.textContent="Copied"}catch(x){ta.select();t.textContent="Selected, copy it"}return}
+  const pi=box.querySelector("[data-pin]"),s=box.querySelector("[data-s]");if(pi){if(!PIN.test(pi.value.trim())){s.textContent=" Enter a 4 to 10 digit PIN.";return}c.p=pi.value.trim()}
+  s.textContent=" Working…";t.disabled=true;
+  try{c.line='  "'+await seal(c.k,c.p,{...c.extra,name:c.name,books:c.books})+'",'}catch(x){s.textContent=" That didn’t work: "+x.message;t.disabled=false;return}
+  renderExp()};
+</script>
+</body>
+</html>
