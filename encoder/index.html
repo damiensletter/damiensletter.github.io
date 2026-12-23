@@ -60,7 +60,7 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
   <label for="cname">Chat name <span class="hint">(optional, shown on the catalog button and on each book)</span></label>
   <input id="cname" class="field" type="text" placeholder="Story Chat">
 
-  <div class="tbs" role="group" aria-label="Sections"><button class="btn ghost tb" data-tab="make" type="button" aria-pressed="true">Make</button><button class="btn ghost tb" data-tab="open" type="button" aria-pressed="false">Open catalog</button><button class="btn ghost tb" data-tab="links" type="button" aria-pressed="false">Links</button></div>
+  <div class="tbs" role="group" aria-label="Sections"><button class="btn ghost tb" data-tab="make" type="button" aria-pressed="true">Make</button><button class="btn ghost tb" data-tab="open" type="button" aria-pressed="false">Open catalog</button><button class="btn ghost tb" data-tab="links" type="button" aria-pressed="false">Links</button><button class="btn ghost tb" data-tab="bundle" type="button" aria-pressed="false">Bundle</button></div>
 
   <section id="p-make">
   <label for="lcode">Link code <span class="hint">(for a one-tap join link. Keep this link to reuse it later: paste it back here.)</span></label>
@@ -123,6 +123,33 @@ td img{width:38px;height:57px;object-fit:cover;border-radius:4px;display:block;b
       <button class="btn" id="lkc" type="button">Copy code</button>
       <label for="lku">Link</label><input id="lku" class="field" type="text" readonly>
       <button class="btn" id="lkuc" type="button">Copy link</button>
+    </div>
+  </section>
+  <section id="p-bundle" hidden>
+    <h2>Bundle link</h2>
+    <p class="sub">One link that adds several chats at once, behind a 5-digit password.</p>
+    <label for="bl">Lines from id.html <span class="hint">(the lines inside LINKS)</span></label>
+    <textarea id="bl" class="field" style="min-height:110px" spellcheck="false"></textarea>
+    <label for="bc">Links or codes, one per line <span class="hint">(put a name after each if you like)</span></label>
+    <textarea id="bc" class="field" style="min-height:110px" spellcheck="false"></textarea>
+    <button class="btn" id="bopen" type="button">Open links</button>
+    <p class="status" id="bstat" role="status"></p>
+    <div id="brows"></div>
+    <div id="bset" hidden>
+      <label for="bpw">5-digit password</label>
+      <input id="bpw" class="field" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="12345">
+      <label for="bcode">Bundle code</label>
+      <input id="bcode" class="field" type="text" autocomplete="off" placeholder="Tap Random generate">
+      <button class="btn ghost" id="brand" type="button">Random generate</button>
+      <p class="status" id="bmsg" role="status"></p>
+      <div id="bout" hidden>
+        <label for="bline">Paste this into the BUNDLES spot in id.html</label>
+        <textarea id="bline" class="field" style="min-height:90px" readonly></textarea>
+        <button class="btn" id="bcopy" type="button">Copy line</button>
+        <label for="burl">Link to send</label>
+        <input id="burl" class="field" type="text" readonly>
+        <button class="btn" id="bucopy" type="button">Copy link</button>
+      </div>
     </div>
   </section>
 </main>
@@ -388,7 +415,7 @@ async function deepSearch(t,a){
   return all.map(d=>[sc(d),d]).sort((x,y)=>y[0]-x[0]).map(x=>x[1]).slice(0,30)}
 
 /* tabs */
-function showTab(n){for(const t of["make","open","links"]){$("p-"+t).hidden=t!==n}
+function showTab(n){for(const t of["make","open","links","bundle"]){$("p-"+t).hidden=t!==n}
   document.querySelectorAll(".tb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.tab===n)));window.scrollTo(0,0)}
 document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));
 
@@ -401,6 +428,44 @@ function linkTab(){
   $("lkcode").value=code;$("lku").value=SITE+"id.html?id="+code;$("lkbox").hidden=false}
 $("lkin").addEventListener("input",linkTab);
 copyFrom($("lkc"),$("lkcode"),"Copy code");copyFrom($("lkuc"),$("lku"),"Copy link");
+
+/* ---- bundle: one link, one password, several chats ---- */
+let bund=[];
+$("bopen").addEventListener("click",async()=>{
+  const lines=[...new Set($("bl").value.match(/[0-9a-f]{16}\.[A-Za-z0-9+\/=]+\.[A-Za-z0-9+\/=]+/g)||[])],st=$("bstat");bund=[];
+  const bad=[];
+  for(const raw of $("bc").value.split("\n")){const t=raw.trim();if(!t)continue;
+    const m=t.match(/[?&]id=([\w-]+)(.*)/),code=m?m[1]:t.split(/\s+/)[0],label=(m?m[2]:t.slice(code.length)).trim();
+    if(!/^[\w-]{12,64}$/.test(code)){bad.push(t.slice(0,24));continue}
+    const hash=[...new Uint8Array(await lsha("link-id:"+code))].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join(""),line=lines.find(l=>l.split(".")[0]===hash);
+    if(!line){bad.push(code.slice(0,8)+"…");continue}
+    try{const[,iv,ct]=line.split("."),key=await crypto.subtle.importKey("raw",await lsha("link-key:"+code),"AES-GCM",false,["decrypt"]),
+      d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv)},key,unb64(ct))));
+      if(!bund.some(x=>x.k===d.k))bund.push({k:d.k,p:d.p,label:label||"Chat "+(bund.length+1)+" ("+String(d.k).slice(0,6)+"…)",on:true})}catch(e){bad.push(code.slice(0,8)+"…")}}
+  $("brows").innerHTML=bund.map((x,i)=>`<label style="display:flex;gap:10px;align-items:center;margin:8px 0;font-weight:400"><input type="checkbox" data-b="${i}" checked> <span>${esc(x.label)}</span></label>`).join("");
+  $("bset").hidden=!bund.length;
+  st.textContent=bund.length?"Found "+bund.length+" chat"+(bund.length>1?"s":"")+". Tick the ones to include."+(bad.length?" Couldn’t open: "+bad.join(", "):""):"Nothing opened. "+(bad.length?"Couldn’t open: "+bad.join(", ")+". Check the id.html lines box has the matching lines.":"Paste the lines and the links first.");
+  bundleOut()});
+$("brows").addEventListener("change",e=>{const i=e.target.dataset.b;if(i==null)return;bund[+i].on=e.target.checked;bundleOut()});
+let bseq=0,btm=0;
+function bundleOut(){clearTimeout(btm);btm=setTimeout(async()=>{
+  const n=++bseq,code=$("bcode").value.trim(),pw=$("bpw").value.trim(),on=bund.filter(x=>x.on);
+  $("bout").hidden=true;$("bmsg").textContent="";
+  if(!on.length){$("bmsg").textContent="Tick at least one chat.";return}
+  if(!/^\d{5}$/.test(pw)){$("bmsg").textContent="The password must be exactly 5 digits.";return}
+  if(!/^[\w-]{12,64}$/.test(code)){$("bmsg").textContent="Tap Random generate to make the bundle code.";return}
+  const hash=[...new Uint8Array(await lsha("bundle-id:"+code))].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join(""),
+    salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),
+    base=await crypto.subtle.importKey("raw",new TextEncoder().encode(code+"|"+pw),"PBKDF2",false,["deriveKey"]),
+    key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt"]),
+    ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(on.map(x=>({k:x.k,p:x.p})))));
+  if(n!==bseq)return;
+  $("bline").value='  "'+hash+"."+lb64(salt)+"."+lb64(iv)+"."+lb64(ct)+'",';$("burl").value=SITE+"id.html?b="+code;$("bout").hidden=false},350)}
+$("bpw").addEventListener("input",bundleOut);$("bcode").addEventListener("input",bundleOut);
+$("brand").addEventListener("click",()=>{if($("bcode").value&&!$("brand").dataset.sure){$("brand").dataset.sure=1;$("brand").textContent="Tap again to replace this code";return}
+  const A="abcdefghijklmnopqrstuvwxyz0123456789";$("bcode").value=[...crypto.getRandomValues(new Uint8Array(20))].map(x=>A[x%36]).join("");
+  delete $("brand").dataset.sure;$("brand").textContent="Random generate";bundleOut()});
+copyFrom($("bcopy"),$("bline"),"Copy line");copyFrom($("bucopy"),$("burl"),"Copy link");
 </script>
 </body>
 </html>
