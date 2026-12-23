@@ -7,45 +7,53 @@
 <title>Opening your library</title>
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#15122b;color:#efeaff;font:18px/1.5 Georgia,serif;text-align:center;padding:24px;box-sizing:border-box}
-a{display:inline-block;margin-top:14px;background:#e8a317;color:#1b1400;padding:10px 20px;border-radius:999px;text-decoration:none;font:600 1rem system-ui,sans-serif}
+a,button{display:inline-block;margin-top:14px;background:#e8a317;color:#1b1400;padding:10px 20px;border:0;border-radius:999px;text-decoration:none;font:600 1rem system-ui,sans-serif;cursor:pointer}
+input{display:block;margin:14px auto 0;width:9em;padding:10px;border-radius:12px;border:2px solid #5b5390;background:#1f1b3d;color:#efeaff;font:600 1.6rem system-ui,sans-serif;text-align:center;letter-spacing:.3em}
 </style>
 </head>
 <body>
-<main><p id="msg" role="status">Adding your books…</p><a id="go" href="./" hidden>Go to the library</a></main>
+<main>
+  <p id="msg" role="status">Adding your books…</p>
+  <form id="pw" hidden><input id="pin" type="password" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" autocomplete="off" aria-label="5-digit password" required><button type="submit">Unlock</button></form>
+  <a id="go" href="./" hidden>Go to the library</a>
+</main>
 <script>
+/* one link per chat: ?id=CODE */
 const LINKS = [
 /* PASTE NEW LINKS BELOW THIS LINE */
-  "f5e0631a852fbec4.fAl6+fDLt4YawUby.KweNFflce6mJmLcby4ZH8y9o3T1HJEicDk1em+Ek+brLmoAUZkfge3ODO/HJd/Co/nUe",
-    "ed90ca390b78e85c.9iDHmXM+6eSY0PlF.QbDHoyKJpLPrVA5yOUfT8i+3BlcXaL7c0e1N5iczz15v83/4Yw8Cu2N1rlRfJS4AKuzw",
-    "22c116b4f0689696.GxBUguHPexhpzbTO.b5Qgr2pE8ePRBwze1v6yo3mMSOSfI3xXVqlPCc3R4fUnmckygQehBLCbv2CyHh0/uqZKQxIcxcJ9",
-    "ffc74a223fd57580.r6fJtvQSEgyr2o1O.tu5btc5wDBNTDm1jXnUPilYaWmBKG4mVsdP22H6OW/jLTOe3wPLXQ05AfbzCZfcWKXwg",
-    "f0a7a84ad47ad8b1.o6XsfrkDSvf5Ly94./SpADogB4aH9Iv8Im3jqWGeMWTj/gliGsub7Aipg6lTwTMuPdLweD5Jk/6urDuC7G1PBS7OvMsqv",
-    "7d6d55f956d7450e.VFFLhxIOu0j6S3Ad.xDtGcnm0vCY9WoIEuEqtI8iGSoQ7dOyxYjq7UtOh+u9yrV3iC24z1l2NuL7Z0Cij",
-    "fd134e3ab5c4f8f3.bcNz7C9aYHZZfjux.uvlJLvbWcf9NHblslLfZm1DvJKybwE9OfvpbQiocEdXYRVed0s30So/UNUxZfRCCScKv",
-    "97bc08687b6dfc17.DwNoiEh6GPiJw0ro.vRPnOnJGtbHvXw0kedV/bCgi5wTLPIfSk4xErmG0c3YG+91Favo1nAeS/dypmTMbuWG7",
-  "669e25598abc88f9.Zv0Bia287P6lv3+V.mdR27U/qwSFPW1gPC1Tj8Hrv43YfE6lhfchLJOrsQkoo69pcuBrIN1q+cMNe60zjh3Mt",
-  "c7118dcf001e412c.JtSn5TyADIKe8yWb.vXxfzjoptqRMkQ+RB5ciMuh8BdE8lntruvWV2HRCtV0seQ3Q3R2PKskAOy5vIzIq3kTk",
-  "906a35c419e341da.tDu71SEvSGjLE7bf.FUoO2vYZ3iGcBH5ghDySFca5+wPCbj95g/fLaZ7rI1CcI5Tah0Loo0mX/2phO/4caUDwuOtDJBpE",
-  "4bf75fc8779a20ee.R6vwPXv7KTrpv3iT.o1vOvt7Ku9plT9ynce3SGUUfVa8kpwryZrNHgb/r9p7urxo2rsbtoTIldA+k8TYMb9Ln",
+
 ];
-(async()=>{
-  const fail=t=>{document.getElementById("msg").textContent=t;document.getElementById("go").hidden=false};
-  try{
-    const code=new URLSearchParams(location.search).get("id")||"";
-    const enc=new TextEncoder(),sha=t=>crypto.subtle.digest("SHA-256",enc.encode(t));
-    const un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
-    const hash=[...new Uint8Array(await sha("link-id:"+code))].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join("");
-    /* newest line wins if a code was pasted twice */
-    const line=code&&[...LINKS].reverse().find(l=>l.split(".")[0]===hash);
+/* one link for several chats, behind a 5-digit password: ?b=CODE */
+const BUNDLES = [
+/* PASTE NEW BUNDLES BELOW THIS LINE */
+
+];
+(()=>{
+  const $=i=>document.getElementById(i),msg=t=>{$("msg").textContent=t},fail=t=>{msg(t);$("go").hidden=false};
+  const enc=new TextEncoder(),sha=t=>crypto.subtle.digest("SHA-256",enc.encode(t)),un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+  const hex=async t=>[...new Uint8Array(await sha(t))].slice(0,8).map(x=>x.toString(16).padStart(2,"0")).join("");
+  const add=arr=>{let list=[];try{list=JSON.parse(localStorage.getItem("st-cats")||"[]")}catch(e){}
+    const ks=new Set(arr.map(x=>x.k));list=list.filter(x=>x&&x.k&&!ks.has(x.k)).concat(arr);
+    localStorage.setItem("st-cats",JSON.stringify(list));location.replace("./")};
+  const q=new URLSearchParams(location.search);
+  /* bundle */
+  const bcode=q.get("b");
+  if(bcode){(async()=>{
+    const id=await hex("bundle-id:"+bcode);let line=null;for(const l of BUNDLES)if(l.split(".")[0]===id)line=l;
     if(!line)return fail("This link doesn’t work. Ask for a new one.");
-    const [,iv,ct]=line.split(".");
-    const key=await crypto.subtle.importKey("raw",await sha("link-key:"+code),"AES-GCM",false,["decrypt"]);
-    const c=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(iv)},key,un(ct))));
-    let list=[];try{list=JSON.parse(localStorage.getItem("st-cats")||"[]")}catch(e){}
-    list=list.filter(x=>x&&x.k&&x.k!==c.k);list.push(c);
-    localStorage.setItem("st-cats",JSON.stringify(list));
-    location.replace("./");
-  }catch(e){fail("Couldn’t add the books in this browser. Try opening the link in Chrome or Safari.")}
+    msg("Enter the 5-digit password");$("pw").hidden=false;$("pin").focus();
+    $("pw").onsubmit=async e=>{e.preventDefault();const[,salt,iv,ct]=line.split(".");$("go").hidden=true;
+      try{const base=await crypto.subtle.importKey("raw",enc.encode(bcode+"|"+$("pin").value.trim()),"PBKDF2",false,["deriveKey"]),
+        key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:un(salt),iterations:200000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+        add(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(iv)},key,un(ct)))))}
+      catch(err){msg("That password isn’t right. Try again.");$("pin").value="";$("pin").focus()}}})();return}
+  /* single chat */
+  (async()=>{try{
+    const code=q.get("id")||"",hash=await hex("link-id:"+code);let line=null;for(const l of LINKS)if(code&&l.split(".")[0]===hash)line=l;
+    if(!line)return fail("This link doesn’t work. Ask for a new one.");
+    const[,iv,ct]=line.split("."),key=await crypto.subtle.importKey("raw",await sha("link-key:"+code),"AES-GCM",false,["decrypt"]);
+    add([JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:un(iv)},key,un(ct))))])
+  }catch(e){fail("Couldn’t add the books in this browser. Try opening the link in Chrome or Safari.")}})();
 })();
 </script>
 </body>
